@@ -247,8 +247,12 @@ class DownloadsService {
               }
 
               if (newState == DownloadItemState.failed) {
-                if (event.exception is TaskFileSystemException ||
-                    (event.exception?.description.contains(RegExp(r'No space left on device')) ?? false)) {
+                final description = event.exception?.description ?? '';
+                final diskFull = RegExp(
+                  r'No space left on device|ENOSPC|Insufficient space to store the file',
+                  caseSensitive: false,
+                ).hasMatch(description);
+                if (diskFull) {
                   // Retry items that failed from a full filesystem once the user
                   // cleans it up and restarts/resyncs
                   newState = DownloadItemState.enqueued;
