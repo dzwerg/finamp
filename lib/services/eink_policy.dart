@@ -1,3 +1,4 @@
+import 'package:finamp/services/display_progress.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,13 +11,16 @@ final effectiveThemeModeProvider = Provider<ThemeMode>((ref) {
 /// Shared by the navigator, overlays and both halves of a split screen.
 /// Artwork stays in its original colors. Only the surrounding surfaces change.
 class EinkPolicy extends InheritedWidget {
-  const EinkPolicy({super.key, required this.enabled, required super.child});
+  const EinkPolicy({super.key, required this.enabled, this.progress, required super.child});
   final bool enabled;
+  final DisplayProgress? progress;
+  static DisplayProgress? progressOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<EinkPolicy>()?.progress;
 
   static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<EinkPolicy>()?.enabled ?? false;
 
   @override
-  bool updateShouldNotify(EinkPolicy oldWidget) => enabled != oldWidget.enabled;
+  bool updateShouldNotify(EinkPolicy oldWidget) => enabled != oldWidget.enabled || progress != oldWidget.progress;
 
   static bool reduceMotion(BuildContext context) => of(context) || MediaQuery.disableAnimationsOf(context);
 

@@ -131,6 +131,9 @@ class MusicPlayerBackgroundTask extends BaseAudioHandler with SeekHandler, Queue
   AppLocalizations? _appLocalizations;
 
   late final AudioPlayer _player;
+
+  /// Read-only presentation signal, including seeks from external controls.
+  Stream<Duration> get positionJumps => _player.positionDiscontinuityStream.map((jump) => jump.event.updatePosition);
   late final AudioPipeline _audioPipeline;
   late final List<AndroidAudioEffect> _androidAudioEffects;
   late final List<DarwinAudioEffect> _iosAudioEffects;

@@ -470,6 +470,9 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
         minimizeToTray: fields[162] == null ? false : fields[162] as bool,
         startMinimizedToTray: fields[163] == null ? false : fields[163] as bool,
         einkMode: fields[167] == null ? false : fields[167] as bool,
+        einkProgressSeconds: fields[168] == null
+            ? 5
+            : (fields[168] as num).toInt(),
         followRedirects: fields[165] == null ? false : fields[165] as bool,
       )
       ..sortBy = fields[7] as SortBy?
@@ -495,7 +498,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
   @override
   void write(BinaryWriter writer, FinampSettings obj) {
     writer
-      ..writeByte(156)
+      ..writeByte(157)
       ..writeByte(0)
       ..write(obj.isOffline)
       ..writeByte(1)
@@ -807,7 +810,9 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..writeByte(166)
       ..write(obj.playerQueueLimit)
       ..writeByte(167)
-      ..write(obj.einkMode);
+      ..write(obj.einkMode)
+      ..writeByte(168)
+      ..write(obj.einkProgressSeconds);
   }
 
   @override

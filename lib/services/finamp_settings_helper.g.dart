@@ -1379,6 +1379,14 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
+  static void setEinkProgressSeconds(int newEinkProgressSeconds) {
+    FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
+    finampSettingsTemp.einkProgressSeconds = newEinkProgressSeconds;
+    Hive.box<FinampSettings>(
+      "FinampSettings",
+    ).put("FinampSettings", finampSettingsTemp);
+  }
+
   static void setBufferDuration(Duration newBufferDuration) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
     finampSettingsTemp.bufferDuration = newBufferDuration;
@@ -1843,6 +1851,8 @@ extension FinampSettingsProviderSelectors on StreamProvider<FinampSettings> {
       .select((value) => value.requireValue.playerQueueLimit);
   ProviderListenable<bool> get einkMode =>
       finampSettingsProvider.select((value) => value.requireValue.einkMode);
+  ProviderListenable<int> get einkProgressSeconds => finampSettingsProvider
+      .select((value) => value.requireValue.einkProgressSeconds);
   ProviderListenable<DownloadProfile> get downloadTranscodingProfile =>
       finampSettingsProvider.select(
         (value) => value.requireValue.downloadTranscodingProfile,

@@ -319,7 +319,7 @@ class NowPlayingBar extends ConsumerWidget {
                               if (ref.watch(finampSettingsProvider.showProgressOnNowPlayingBar))
                                 Positioned.fill(
                                   child: StreamBuilder<Duration>(
-                                    stream: AudioService.position,
+                                    stream: EinkPolicy.progressOf(context)?.positions ?? AudioService.position,
                                     initialData: audioHandler.playbackState.value.position,
                                     builder: (context, snapshot) {
                                       if (snapshot.hasData) {
@@ -327,7 +327,7 @@ class NowPlayingBar extends ConsumerWidget {
                                         var itemLength = currentTrack.item.duration;
                                         return FractionallySizedBox(
                                           alignment: AlignmentDirectional.centerStart,
-                                          widthFactor: itemLength == null
+                                          widthFactor: itemLength == null || itemLength == Duration.zero
                                               ? 0
                                               : max(0, playbackPosition!.inMilliseconds / itemLength.inMilliseconds),
                                           child: DecoratedBox(
@@ -389,7 +389,8 @@ class NowPlayingBar extends ConsumerWidget {
                                                 ),
                                               ),
                                               StreamBuilder<Duration>(
-                                                stream: AudioService.position,
+                                                stream:
+                                                    EinkPolicy.progressOf(context)?.positions ?? AudioService.position,
                                                 initialData: audioHandler.playbackState.value.position,
                                                 builder: (context, snapshot) {
                                                   if (snapshot.hasData) {

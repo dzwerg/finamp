@@ -697,7 +697,14 @@ class _CurrentTrackState extends ConsumerState<CurrentTrack> {
 
     return StreamBuilder<QueueListStreamState>(
       stream: Rx.combineLatest2<MediaState, FinampQueueInfo?, QueueListStreamState>(
-        mediaStateStream,
+        EinkPolicy.of(context)
+            ? mediaStateStream.distinct(
+                (a, b) =>
+                    a.mediaItem?.id == b.mediaItem?.id &&
+                    a.mediaItem?.duration == b.mediaItem?.duration &&
+                    a.playbackState.playing == b.playbackState.playing,
+              )
+            : mediaStateStream,
         _queueService.getQueueStream(),
         (a, b) => QueueListStreamState(a, b),
       ),
@@ -799,7 +806,7 @@ class _CurrentTrackState extends ConsumerState<CurrentTrack> {
                         children: [
                           Positioned.fill(
                             child: StreamBuilder<Duration>(
-                              stream: AudioService.position,
+                              stream: EinkPolicy.progressOf(context)?.positions ?? AudioService.position,
                               initialData: _audioHandler.playbackState.value.position,
                               builder: (context, snapshot) {
                                 if (snapshot.hasData) {
@@ -807,7 +814,7 @@ class _CurrentTrackState extends ConsumerState<CurrentTrack> {
                                   var itemLength = mediaState?.mediaItem?.duration;
                                   return FractionallySizedBox(
                                     alignment: AlignmentDirectional.centerStart,
-                                    widthFactor: itemLength == null
+                                    widthFactor: itemLength == null || itemLength == Duration.zero
                                         ? 0
                                         : max(0, playbackPosition!.inMilliseconds / itemLength.inMilliseconds),
                                     child: DecoratedBox(
@@ -871,7 +878,8 @@ class _CurrentTrackState extends ConsumerState<CurrentTrack> {
                                           Row(
                                             children: [
                                               StreamBuilder<Duration>(
-                                                stream: AudioService.position,
+                                                stream:
+                                                    EinkPolicy.progressOf(context)?.positions ?? AudioService.position,
                                                 initialData: _audioHandler.playbackState.value.position,
                                                 builder: (context, snapshot) {
                                                   final TextStyle style = TextStyle(

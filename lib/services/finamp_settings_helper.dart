@@ -124,6 +124,7 @@ class FinampSettingsHelper {
 
   static void resetLayoutSettings() {
     FinampSettings finampSettingsTemp = finampSettings;
+    finampSettingsTemp.einkProgressSeconds = DefaultSettings.einkProgressSeconds;
     finampSettingsTemp.einkMode = DefaultSettings.einkMode;
 
     FinampSetters.setThemeMode(DefaultSettings.themeMode);

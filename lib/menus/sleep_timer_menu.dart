@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show PointerDeviceKind;
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/AlbumScreen/preset_chip.dart';
 import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/print_duration.dart';
@@ -475,7 +476,7 @@ class _SleepTimerMenuState extends State<SleepTimerMenu> {
               padding: const EdgeInsets.only(bottom: 2.0),
               child: StreamBuilder<(ProgressState?, FinampQueueInfo?)>(
                 stream: Rx.combineLatest2<ProgressState, FinampQueueInfo?, (ProgressState?, FinampQueueInfo?)>(
-                  progressStateStream,
+                  EinkPolicy.progressOf(context)?.states ?? progressStateStream,
                   GetIt.instance<QueueService>().getQueueStream(),
                   (a, b) => (a, b),
                 ),

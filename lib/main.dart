@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:finamp/services/display_progress.dart';
 import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/eink_policy.dart';
 import 'package:app_links/app_links.dart';
@@ -1025,6 +1026,7 @@ class FinampApp extends ConsumerWidget {
     );
     final themeMode = ref.watch(effectiveThemeModeProvider);
     final eink = ref.watch(finampSettingsProvider.einkMode);
+    final progress = eink ? ref.watch(displayProgressProvider) : null;
     final amoledTheme = ref.watch(finampSettingsProvider.amoledTheme);
     final locale = ref.watch(finampSettingsProvider.locale);
     final transitionBuilder = eink || MediaQuery.disableAnimationsOf(context)
@@ -1082,7 +1084,8 @@ class FinampApp extends ConsumerWidget {
       },
       initialRoute: SplashScreen.routeName,
       navigatorObservers: [SplitScreenNavigatorObserver(), KeepScreenOnObserver()],
-      builder: (context, child) => EinkPolicy(enabled: eink, child: buildPlayerSplitScreenScaffold(context, child)),
+      builder: (context, child) =>
+          EinkPolicy(enabled: eink, progress: progress, child: buildPlayerSplitScreenScaffold(context, child)),
       themeAnimationDuration: eink ? Duration.zero : kThemeAnimationDuration,
       theme: eink
           ? EinkPolicy.theme(transitionBuilder)

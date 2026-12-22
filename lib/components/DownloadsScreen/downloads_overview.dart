@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/display_motion.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -47,7 +48,7 @@ class _DownloadsOverviewState extends State<DownloadsOverview> {
       builder: (context, countSnapshot) {
         // This is throttled to 10 per second in downloadsService constructor.
         return StreamBuilder<Map<DownloadItemState, int>>(
-          stream: downloadsService.downloadStatusesStream,
+          stream: EinkPolicy.of(context) ? downloadsService.einkStatuses : downloadsService.downloadStatusesStream,
           initialData: downloadsService.downloadStatuses,
           builder: (context, snapshot) {
             if (snapshot.hasData) {

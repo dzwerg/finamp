@@ -3960,5 +3960,9 @@
     "einkMode": "E-Ink mode",
     "@einkMode": {"description": "Layout switch for color e-paper"},
     "einkDescription": "Light surfaces, strong contrast and fewer refreshes. Album covers stay in color.",
-    "@einkDescription": {"description": "Description of E-Ink mode"}
+    "@einkDescription": {"description": "Description of E-Ink mode"},
+    "einkProgress": "Playback progress refresh",
+    "@einkProgress": {"description": "Display only playback refresh interval"},
+    "einkStatic": "Static",
+    "@einkStatic": {"description": "Only update playback position on interaction and state changes"}
 }

@@ -3737,5 +3737,7 @@
         "description": "Snackbar confirmation shown after the user starts redownloading an already downloaded item."
     },
     "einkMode": "E-Ink-Modus",
-    "einkDescription": "Helle Flächen, hoher Kontrast und weniger Bildwechsel. Albumcover bleiben farbig."
+    "einkDescription": "Helle Flächen, hoher Kontrast und weniger Bildwechsel. Albumcover bleiben farbig.",
+    "einkProgress": "Aktualisierung des Wiedergabefortschritts",
+    "einkStatic": "Statisch"
 }

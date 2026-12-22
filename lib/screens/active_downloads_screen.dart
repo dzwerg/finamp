@@ -1,3 +1,5 @@
+import 'package:finamp/services/download_presentation.dart';
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/display_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
@@ -40,7 +42,15 @@ class ActiveDownloadsScreen extends StatelessWidget {
         leading: FinampAppBarBackButton(),
       ),
       body: StreamBuilder(
-        stream: stream,
+        stream: EinkPolicy.of(context)
+            ? coalesceDownloads(
+                stream,
+                (previous, next) =>
+                    previous[0].length != next[0].length ||
+                    previous[1].length != next[1].length ||
+                    next[2].length + next[3].length < previous[2].length + previous[3].length,
+              )
+            : stream,
         builder: (context, snapshot) {
           if (snapshot.hasData) {
             if (snapshot.data!.every((element) => element.isEmpty)) {

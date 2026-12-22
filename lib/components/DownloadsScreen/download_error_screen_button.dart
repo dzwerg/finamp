@@ -1,3 +1,4 @@
+import 'package:finamp/services/eink_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -15,7 +16,7 @@ class DownloadErrorScreenButton extends StatelessWidget {
     final downloadsService = GetIt.instance<DownloadsService>();
 
     return StreamBuilder(
-      stream: downloadsService.downloadStatusesStream,
+      stream: EinkPolicy.of(context) ? downloadsService.einkStatuses : downloadsService.downloadStatusesStream,
       initialData: downloadsService.downloadStatuses,
       builder: (context, snapshot) {
         final downloadErrorsExist =

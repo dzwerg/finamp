@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
+import 'package:finamp/services/download_presentation.dart';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:collection/collection.dart';
 import 'package:finamp/components/global_snackbar.dart';
@@ -39,6 +40,7 @@ class DownloadsService {
   // These track total downloads for the overview on the downloads screen
   final Map<DownloadItemState, int> downloadStatuses = {};
   late final Stream<Map<DownloadItemState, int>> downloadStatusesStream;
+  late final einkStatuses = coalesceDownloads(_downloadStatusesStreamController.stream, immediateCountChange);
   final StreamController<Map<DownloadItemState, int>> _downloadStatusesStreamController = StreamController.broadcast();
 
   // This triggers refresh of music/artist screens on item deletion
@@ -937,14 +939,14 @@ class DownloadsService {
       if (item.type.hasFiles) {
         downloadStatuses[item.state] = downloadStatuses[item.state]! - 1;
         downloadStatuses[newState] = downloadStatuses[newState]! + 1;
-        _downloadStatusesStreamController.add(downloadStatuses);
+        _downloadStatusesStreamController.add(Map.unmodifiable(downloadStatuses));
       } else {
         if (item.state == DownloadItemState.syncFailed) {
           downloadStatuses[item.state] = downloadStatuses[item.state]! - 1;
-          _downloadStatusesStreamController.add(downloadStatuses);
+          _downloadStatusesStreamController.add(Map.unmodifiable(downloadStatuses));
         } else if (newState == DownloadItemState.syncFailed) {
           downloadStatuses[newState] = downloadStatuses[newState]! + 1;
-          _downloadStatusesStreamController.add(downloadStatuses);
+          _downloadStatusesStreamController.add(Map.unmodifiable(downloadStatuses));
         }
       }
       item.state = newState;

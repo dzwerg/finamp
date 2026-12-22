@@ -22,11 +22,11 @@ Target: a comfortable, reliable Jellyfin offline player for color e-paper Androi
 - [x] Acceptance: no intentional repeating decorative animation when enabled; loading/error/empty states still communicate status; normal mode retains existing animation behavior. Test transitions and persistent loading state (avoid pumpAndSettle on intentional normal-mode infinite animations).
 
 ## WP3 – player and library optimization
-- [ ] Apply E-Ink policy to mini player, full player, queue, album/artist/track lists, search, download UI and relevant dialogs. Avoid redesigning unrelated navigation.
-- [ ] Keep transport controls, queue, current song, shuffle/repeat, download/online status and manual seek immediately responsive. Keep color covers by default; optionally hide art in lists and player with meaningful text layout.
-- [ ] Offer display-only progress refresh choices 1 s, 5 s (E-Ink default), 10 s, 30 s and static (refresh on explicit interaction/state/track change). Actual audio clock and position, accurate seek, notification/media session and lock screen behavior must not be throttled. Seek, pause, skip, resume and track changes refresh immediately. Cancel subscriptions/timers when no longer needed.
-- [ ] Coalesce visible download progress updates; completion, errors and user interactions must remain immediate. Keep full background download functionality.
-- [ ] Acceptance: automated tests verify bounded presentation updates using controlled time, immediate refresh on state/seek/track events and no throttling when off. Check readable text, large targets and long titles.
+- [x] Apply E-Ink policy to mini player, full player, queue, album/artist/track lists, search, download UI and relevant dialogs. Avoid redesigning unrelated navigation.
+- [x] Keep transport controls, queue, current song, shuffle/repeat, download/online status and manual seek immediately responsive. Keep color covers by default; optionally hide art in lists and player with meaningful text layout.
+- [x] Offer display-only progress refresh choices 1 s, 5 s (E-Ink default), 10 s, 30 s and static (refresh on explicit interaction/state/track change). Actual audio clock and position, accurate seek, notification/media session and lock screen behavior must not be throttled. Seek, pause, skip, resume and track changes refresh immediately. Cancel subscriptions/timers when no longer needed.
+- [x] Coalesce visible download progress updates; completion, errors and user interactions must remain immediate. Keep full background download functionality.
+- [x] Acceptance: automated tests verify bounded presentation updates using controlled time, immediate refresh on state/seek/track events and no throttling when off. Check readable text, large targets and long titles.
 
 ## WP4 – reliable offline downloads and removable SD storage
 - [ ] Preserve the existing ENOSPC fix and add regression coverage: actual out-of-space errors separately from missing/removed volume, denied access and other I/O errors. Prefer structured error codes when supported; use conservative text matching only as fallback.
@@ -79,3 +79,11 @@ Static localized loading labels or compact semantic icons, pull-to-refresh, no d
 - `dart format` on edited sources and `git diff --check` passed. `flutter analyze --no-pub` returned the 19 baseline diagnostics only.
 - `flutter test --no-pub -r expanded test/eink_motion_test.dart test/server_discovery_status_test.dart test/artist_download_count_test.dart test/track_letter_navigation_test.dart test/eink_settings_test.dart` passed 32/32. Includes 30 seconds of simulated loading, system reduced motion, zero-duration transitions and normal-mode spinner/marquee.
 - Next WP3, including the existing toolbar overflow. Local tools are under /workspace/work (flutter/bin, bin, pub, home and sysroot). Run with PATH prefixed by both bin directories, PUB_CACHE and HOME pointing at those local directories.
+
+### WP3 · presentation intervals (WP2 commit `43f6d19`)
+
+Hive 168 stores 1/5/10/30 seconds or 0 (static). Only display consumers change clocks. Seeks use the read-only player discontinuity stream. Playback state and item changes reset the display immediately. Existing search, lists, menus and artwork use the shared theme and motion rules. Coalesced active downloads and counts retain immediate terminal changes. Fixed the baseline toolbar overflow by allowing the full 48 logical pixels per action.
+
+- `flutter gen-l10n`, `dart run build_runner build --delete-conflicting-outputs`, `dart format` and `git diff --check` succeeded. `flutter analyze --no-pub` returned the same 19 baseline diagnostics.
+- The initial stream switch delayed pause updates. Replaced it with a persistent jump subscription and a cancellable display timer. Stopped stalled fixture runs and moved subscription cancellation outside simulated time. Final `flutter test --no-pub -r expanded test/eink_progress_test.dart test/progress_slider_seek_test.dart test/player_output_access_test.dart test/item_card_semantics_test.dart test/eink_settings_test.dart` passed 40/40 including all 25 earlier failures.
+- Next WP4. Lock screen, background playback and physical seek response remain device checks.

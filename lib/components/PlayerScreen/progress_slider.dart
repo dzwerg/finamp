@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:finamp/components/print_duration.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -55,7 +56,7 @@ class _ProgressSliderState extends State<ProgressSlider> {
               data: SliderThemeData(trackHeight: 3.5, trackShape: CustomTrackShape()),
               child: StreamBuilder<ProgressState>(
                 initialData: progressState,
-                stream: progressStateStream,
+                stream: EinkPolicy.progressOf(context)?.states ?? progressStateStream,
                 builder: (context, snapshot) {
                   if (snapshot.data?.mediaItem == null) {
                     // If nothing is playing or the AudioService isn't connected, return a

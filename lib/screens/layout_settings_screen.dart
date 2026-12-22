@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:finamp/services/display_progress.dart';
+import 'package:finamp/components/SettingsScreen/finamp_settings_dropdown.dart';
 import 'package:finamp/components/LayoutSettingsScreen/automatic_accent_color_selector.dart';
 import 'package:finamp/components/LayoutSettingsScreen/use_monochrome_icon.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -86,6 +88,20 @@ class _LayoutSettingsScreenState extends ConsumerState<LayoutSettingsScreen> {
           ),
           const Divider(),
           const EinkToggle(),
+          if (ref.watch(finampSettingsProvider.einkMode))
+            ListTile(
+              title: Text(context.l10n.einkProgress),
+              subtitle: FinampSettingsDropdown<int>(
+                dropdownItems: [
+                  for (final seconds in progressIntervals)
+                    DropdownMenuEntry(value: seconds, label: seconds == 0 ? context.l10n.einkStatic : '$seconds s'),
+                ],
+                selectedValue: ref.watch(displayProgressProvider).seconds,
+                onSelected: (seconds) {
+                  if (seconds != null) FinampSetters.setEinkProgressSeconds(seconds);
+                },
+              ),
+            ),
           const ThemeSelector(),
           const AmoledTheme(),
           const UseMonochromeIcon(),
