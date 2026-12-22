@@ -51,15 +51,41 @@ jobs:
         run: python3 tools/eink/analyze.py
       - name: Run Flutter regression suite
         run: flutter test --no-pub -r expanded
-      - name: Build isolated debug-signed APK
+      - name: Build isolated ARM64 test APK
         env:
           ORG_GRADLE_PROJECT_finampEink: 'true'
-        run: flutter build apk --debug --no-pub --split-per-abi --target-platform android-arm64
+        run: |
+          flutter build apk --debug --no-pub --split-per-abi --target-platform android-arm64 \
+            --build-number "$((204 + GITHUB_RUN_NUMBER))"
+      - name: Sign eink builds with the persistent test identity
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          IDENTITY: ${{ secrets.EINK_SIGNING_IDENTITY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${IDENTITY:?Missing EINK_SIGNING_IDENTITY}"
+          store="$(mktemp "$RUNNER_TEMP/eink.XXXXXX")"
+          trap 'rm -f "$store"' EXIT
+          export STORE_PASS="${IDENTITY%%:*}"
+          printf '%s' "${IDENTITY#*:}" | tr -d '[:space:]' | base64 --decode > "$store"
+          unset IDENTITY
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$store" --ks-type PKCS12 --ks-pass env:STORE_PASS \
+            --key-pass env:STORE_PASS --out "$RUNNER_TEMP/eink.apk" \
+            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/eink.apk" > "$RUNNER_TEMP/cert.txt"
+          grep -Fi 'certificate SHA-256 digest: aaa006a2eb8811327755e06f450df0403a6f5cff224d36d0a885c3804f71af46' "$RUNNER_TEMP/cert.txt"
       - name: Verify signature, ABI, identity and merged manifest
         id: verify
         run: |
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk dist/Finamp-E-Ink-arm64.apk
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk dist/Finamp-E-Ink-arm64.apk
+          else
+            cp "$RUNNER_TEMP/eink.apk" dist/Finamp-E-Ink-arm64.apk
+          fi
           bash tools/eink/verify-apk.sh dist/Finamp-E-Ink-arm64.apk
           cd dist
           echo "$GITHUB_SHA" > commit.txt
@@ -67,6 +93,7 @@ jobs:
           cat commit.txt SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
           echo "checksum=$(cut -d' ' -f1 SHA256SUMS)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
+        if: github.event_name != 'pull_request'
         with:
           name: Finamp-E-Ink-arm64-${{ steps.verify.outputs.checksum }}
           path: dist/
