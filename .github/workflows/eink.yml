@@ -46,7 +46,10 @@ jobs:
         run: |
           git diff --name-only -z --diff-filter=ACMR 8a0fd8bf0d8828c0e4115d2c9651484507d1dcee HEAD \
             -- '*.dart' ':!*.g.dart' ':!*.chopper.dart' > "$RUNNER_TEMP/changed-dart"
-          xargs -0 -r dart format --output=none --set-exit-if-changed < "$RUNNER_TEMP/changed-dart"
+          if ! xargs -0 -r dart format --set-exit-if-changed < "$RUNNER_TEMP/changed-dart"; then
+            git diff -- '*.dart'
+            exit 1
+          fi
       - name: Analyze and reject new diagnostics
         run: python3 tools/eink/analyze.py
       - name: Run Flutter regression suite

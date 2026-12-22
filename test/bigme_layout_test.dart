@@ -25,9 +25,10 @@ Widget phone(bool eink, Widget child, {double scale = 1}) => MaterialApp(
 );
 
 Widget artists({required bool grid, required bool loading}) {
+  const page = ['Künstlerin'];
   final state = loading
       ? PagingState<int, String>(isLoading: true)
-      : PagingState<int, String>(pages: const [['Künstlerin']], keys: const [0], hasNextPage: false);
+      : PagingState<int, String>(pages: const [page], keys: const [0], hasNextPage: false);
   final delegate = PagedChildBuilderDelegate<String>(
     firstPageProgressIndicatorBuilder: (_) => const FirstPageProgressIndicator(),
     itemBuilder: (_, artist, _) => Text(artist),
