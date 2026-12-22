@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/AddToPlaylistScreen/add_to_playlist_button.dart';
 import 'package:finamp/components/PlayerScreen/album_chip.dart';
 import 'package:finamp/components/PlayerScreen/artist_chip.dart';
@@ -23,7 +24,7 @@ class TrackNameContent extends ConsumerWidget {
     final queue = ref.watch(QueueService.queueProvider);
 
     if (queue?.currentTrack == null) {
-      return const CircularProgressIndicator();
+      return const FinampLoading();
     }
     final currentTrack = queue!.currentTrack!;
 

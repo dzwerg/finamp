@@ -209,13 +209,13 @@ class _LyricsViewState extends ConsumerState<LyricsView> with WidgetsBindingObse
       if (currentLineNotifier.value != closestLineIndex && mounted) {
         currentLineNotifier.value = closestLineIndex; // Rebuild to update the current line
         if (autoScrollController.hasClients && isAutoScrollEnabled) {
-          MediaQuery.disableAnimationsOf(context);
+          EinkPolicy.reduceMotion(context);
           if (closestLineIndex < 0) {
             unawaited(
               autoScrollController.scrollToIndex(
                 -1,
                 preferPosition: AutoScrollPosition.middle,
-                duration: MediaQuery.disableAnimationsOf(context)
+                duration: EinkPolicy.reduceMotion(context)
                     ? const Duration(
                         milliseconds: 1,
                       ) // there's an assertion in the library forbidding a duration of 0, so we use 1ms instead to get instant scrolling
@@ -227,7 +227,7 @@ class _LyricsViewState extends ConsumerState<LyricsView> with WidgetsBindingObse
               autoScrollController.scrollToIndex(
                 closestLineIndex,
                 preferPosition: AutoScrollPosition.middle,
-                duration: MediaQuery.disableAnimationsOf(context)
+                duration: EinkPolicy.reduceMotion(context)
                     ? const Duration(
                         milliseconds: 1,
                       ) // there's an assertion in the library forbidding a duration of 0, so we use 1ms instead to get instant scrolling
@@ -384,7 +384,7 @@ class _LyricsViewState extends ConsumerState<LyricsView> with WidgetsBindingObse
                                     autoScrollController.scrollToIndex(
                                       index,
                                       preferPosition: AutoScrollPosition.middle,
-                                      duration: MediaQuery.disableAnimationsOf(context)
+                                      duration: EinkPolicy.reduceMotion(context)
                                           ? const Duration(
                                               milliseconds: 1,
                                             ) // there's an assertion in the library forbidding a duration of 0, so we use 1ms instead to get instant scrolling
@@ -416,7 +416,7 @@ class _LyricsViewState extends ConsumerState<LyricsView> with WidgetsBindingObse
                             autoScrollController.scrollToIndex(
                               currentLineNotifier.value!,
                               preferPosition: AutoScrollPosition.middle,
-                              duration: MediaQuery.disableAnimationsOf(context)
+                              duration: EinkPolicy.reduceMotion(context)
                                   ? const Duration(
                                       milliseconds: 1,
                                     ) // there's an assertion in the library forbidding a duration of 0, so we use 1ms instead to get instant scrolling
@@ -553,8 +553,16 @@ class _LyricLineTextState extends ConsumerState<_LyricLineText> {
   @override
   void initState() {
     widget.currentLineNumberNotifier.addListener(_updateCurrentTrack);
-    _updateCurrentTrack();
     super.initState();
+  }
+
+  bool _useCues = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _useCues = widget._useCues && !EinkPolicy.reduceMotion(context);
+    _updateCurrentTrack(force: true);
   }
 
   void _updateCurrentTrack({bool force = false}) {
@@ -563,7 +571,7 @@ class _LyricLineTextState extends ConsumerState<_LyricLineText> {
     if (isCurrent && (!isCurrentLine || requireUpdate)) {
       isCurrentLine = isCurrent;
       cueStream?.cancel();
-      if (widget._useCues) {
+      if (_useCues) {
         _updateTextFromCues(GetIt.instance<MusicPlayerBackgroundTask>().playbackState.value.position.inMicroseconds);
         cueStream = progressStateStream.listen((state) => _updateTextFromCues(state.position.inMicroseconds));
       } else {
@@ -659,7 +667,7 @@ class _LyricLineTextState extends ConsumerState<_LyricLineText> {
           style: widget.lowlightStyle,
         );
       } else {
-        assert(!widget._useCues);
+        assert(!_useCues);
         textSpan = TextSpan(
           text: widget.line.text ?? "<${AppLocalizations.of(context)!.lyricsMissingLyricLinePlaceholder}>",
           style: widget.currentLineStyle,
@@ -674,10 +682,11 @@ class _LyricLineTextState extends ConsumerState<_LyricLineText> {
       oldWidget.currentLineNumberNotifier.removeListener(_updateCurrentTrack);
       widget.currentLineNumberNotifier.addListener(_updateCurrentTrack);
     }
+    _useCues = widget._useCues && !EinkPolicy.reduceMotion(context);
     if (widget.line != oldWidget.line || widget.lineNumber != oldWidget.lineNumber) {
       _updateCurrentTrack(force: true);
     } else if (isCurrentLine) {
-      if (widget._useCues) {
+      if (_useCues) {
         if (widget.cueHighlightStyle != oldWidget.cueHighlightStyle ||
             widget.cueGreyStyle != oldWidget.cueGreyStyle ||
             widget.cueFadeStyle != oldWidget.cueFadeStyle) {

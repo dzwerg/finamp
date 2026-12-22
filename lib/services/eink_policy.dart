@@ -18,6 +18,11 @@ class EinkPolicy extends InheritedWidget {
   @override
   bool updateShouldNotify(EinkPolicy oldWidget) => enabled != oldWidget.enabled;
 
+  static bool reduceMotion(BuildContext context) => of(context) || MediaQuery.disableAnimationsOf(context);
+
+  static AnimationStyle? sheetAnimation(BuildContext context) =>
+      reduceMotion(context) ? AnimationStyle.noAnimation : null;
+
   static final colors = ColorScheme.fromSeed(
     seedColor: const Color(0xff004a80),
     contrastLevel: 0.6,
@@ -39,6 +44,7 @@ class EinkPolicy extends InheritedWidget {
 
   static ThemeData theme(PageTransitionsTheme? transitions) => ThemeData(
     colorScheme: colors,
+    splashFactory: NoSplash.splashFactory,
     pageTransitionsTheme: transitions,
     shadowColor: Colors.transparent,
     scaffoldBackgroundColor: Colors.white,

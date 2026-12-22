@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/services/music_player_background_task.dart';
 import 'package:flutter/material.dart';
@@ -38,6 +39,7 @@ class _AudioFadeProgressVisualizerContainerState extends State<AudioFadeProgress
   late final StreamSubscription<FadeState> _stateSubscription;
   late final AnimationController _controller;
   bool _isVisible = false;
+  bool _reduced = false;
 
   @override
   void initState() {
@@ -50,9 +52,10 @@ class _AudioFadeProgressVisualizerContainerState extends State<AudioFadeProgress
       end: 1.0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
-    resetFade();
+    _state = _audioHandler.fadeState.value;
 
     _stateSubscription = _audioHandler.fadeState.listen((state) async {
+      if (_reduced) return;
       if (_isVisible && state.fadeDirection != _state.fadeDirection) {
         if (state.fadeDirection == FadeDirection.fadeOut) {
           if (_state.fadeDirection == FadeDirection.fadeIn) {
@@ -72,6 +75,16 @@ class _AudioFadeProgressVisualizerContainerState extends State<AudioFadeProgress
         _state = state;
       });
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = EinkPolicy.reduceMotion(context);
+    if (_reduced) {
+      _controller.stop();
+      _isVisible = false;
+    }
   }
 
   void resetFade() {
@@ -107,12 +120,13 @@ class _AudioFadeProgressVisualizerContainerState extends State<AudioFadeProgress
 
   @override
   Widget build(BuildContext context) {
+    if (_reduced) return SizedBox(width: widget.width, height: widget.height, child: widget.child);
     return VisibilityDetector(
       key: widget.key!,
       onVisibilityChanged: (visibleState) {
         final bool visible = visibleState.visibleFraction > 0.0;
 
-        if (!context.mounted) return;
+        if (!context.mounted || _reduced) return;
 
         // If visible state changed to visible
         if (visible != _isVisible && visible) {
@@ -133,7 +147,7 @@ class _AudioFadeProgressVisualizerContainerState extends State<AudioFadeProgress
               borderRadius: widget.borderRadius,
               border:
                   (_controller.status == AnimationStatus.forward || _controller.status == AnimationStatus.reverse) &&
-                      !MediaQuery.disableAnimationsOf(context)
+                      !EinkPolicy.reduceMotion(context)
                   ? ProgressBorder.all(
                       color: widget.color ?? Theme.of(context).textTheme.bodyMedium!.color!.withAlpha(128),
                       width: 4,

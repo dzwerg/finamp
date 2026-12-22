@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/feedback_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,7 +87,7 @@ class ChoiceMenuListTile extends ConsumerWidget {
                           width: compact ? 32.0 : 36.0,
                           child: Padding(
                             padding: const EdgeInsets.all(4.0),
-                            child: const CircularProgressIndicator(strokeWidth: 3),
+                            child: const FinampLoading(indicator: CircularProgressIndicator(strokeWidth: 3)),
                           ),
                         )
                       : trailing ?? Icon(icon, size: compact ? 32.0 : 36.0, color: themeColor),

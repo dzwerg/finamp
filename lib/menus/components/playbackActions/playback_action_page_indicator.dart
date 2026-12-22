@@ -1,3 +1,4 @@
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:flutter/material.dart';
 
@@ -35,6 +36,10 @@ class PlaybackActionPageIndicator extends StatelessWidget {
               builder: (context, child) {
                 return GestureDetector(
                   onTap: () {
+                    if (EinkPolicy.reduceMotion(context)) {
+                      pageController.jumpToPage(index);
+                      return;
+                    }
                     pageController.animateToPage(
                       index,
                       duration: Duration(milliseconds: 500),

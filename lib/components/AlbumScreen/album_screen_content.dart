@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/AlbumScreen/album_screen_content_flexible_space_bar.dart';
 import 'package:finamp/components/AlbumScreen/download_button.dart';
 import 'package:finamp/components/AlbumScreen/playlist_edit_button.dart';
@@ -226,7 +227,9 @@ class _AlbumScreenContentState extends ConsumerState<AlbumScreenContent> {
             forceAlbumArtists: (parentIsPlaylist && sortSetting.sortBy == SortBy.albumArtist),
           )
         else
-          SliverFillRemaining(child: Center(child: CircularProgressIndicator.adaptive())),
+          SliverFillRemaining(
+            child: Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive())),
+          ),
       ],
     );
   }

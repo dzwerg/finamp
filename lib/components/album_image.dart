@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/eink_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_blurhash/flutter_blurhash.dart';
@@ -167,7 +168,7 @@ class _AlbumImageState extends ConsumerState<AlbumImage> {
           fit: StackFit.passthrough,
           children: [
             image,
-            const Center(child: CircularProgressIndicator.adaptive()),
+            const Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive())),
           ],
         ),
         autoScale: false,
@@ -182,20 +183,23 @@ class _AlbumImageState extends ConsumerState<AlbumImage> {
             PageRouteBuilder<_ZoomedImage>(
               opaque: false,
               barrierDismissible: true,
-              transitionDuration: MediaQuery.disableAnimationsOf(context)
+              reverseTransitionDuration: EinkPolicy.reduceMotion(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 500),
+                  : const Duration(milliseconds: 300),
+              transitionDuration: EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 500),
               pageBuilder: (BuildContext context, Animation<double> animation1, Animation<double> animation2) {
                 return _ZoomedImage(albumImage: largeImage, id: zoomID);
               },
             ),
           ),
-          child: Hero(
-            tag: zoomID,
-            createRectTween: (begin, end) => RectTween(begin: begin, end: end),
-            child: image,
-            placeholderBuilder: (context, heroSize, child) => image,
-            flightShuttleBuilder: (_, _, _, _, _) => largeImage,
+          child: FinampHero(
+            Hero(
+              tag: zoomID,
+              createRectTween: (begin, end) => RectTween(begin: begin, end: end),
+              child: image,
+              placeholderBuilder: (context, heroSize, child) => image,
+              flightShuttleBuilder: (_, _, _, _, _) => largeImage,
+            ),
           ),
         ),
       );
@@ -245,7 +249,7 @@ class BareAlbumImage extends ConsumerWidget {
     localPlaceholder ??= defaultPlaceholderBuilder;
 
     if (image != null) {
-      final fadeTime = MediaQuery.disableAnimationsOf(context) || onZoomRoute
+      final fadeTime = EinkPolicy.reduceMotion(context) || onZoomRoute
           ? Duration.zero
           : const Duration(milliseconds: 700);
 
@@ -292,6 +296,7 @@ class _ImageFaderState extends State<ImageFader> {
   @override
   Widget build(BuildContext context) {
     final image = widget.image;
+    if (widget.fadeTime == Duration.zero) return image ?? widget.placeholder;
     // If we have never built without the image, just return the child without the fadein stack
     if (image != null && wasSyncronouslyLoaded) return image;
 
@@ -358,10 +363,12 @@ class _ZoomedImage extends StatelessWidget {
             constrained: true,
             panEnabled: true,
             clipBehavior: Clip.none,
-            child: Hero(
-              tag: id,
-              createRectTween: (begin, end) => RectTween(begin: begin, end: end),
-              child: albumImage,
+            child: FinampHero(
+              Hero(
+                tag: id,
+                createRectTween: (begin, end) => RectTween(begin: begin, end: end),
+                child: albumImage,
+              ),
             ),
           ),
         ),

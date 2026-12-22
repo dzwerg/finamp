@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:finamp/services/eink_policy.dart';
+import 'package:finamp/components/display_motion.dart';
 import 'package:collection/collection.dart';
 import 'package:diacritic/diacritic.dart';
 import 'package:finamp/components/Buttons/cta_medium.dart';
@@ -181,7 +183,7 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
 
       ref.read(pageControl.notifier).newPage();
     }
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (EinkPolicy.reduceMotion(context)) {
       controller.jumpTo(controller.position.maxScrollExtent);
     } else {
       await controller.animateTo(
@@ -193,6 +195,8 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
   }
 
   Duration _getAnimationDurationForOffsetToIndex(int index) {
+    // scroll_to_index drives animateTo internally, which requires a positive duration.
+    if (EinkPolicy.reduceMotion(context)) return const Duration(milliseconds: 1);
     final renderedIndices = controller.tagMap.keys;
     if (renderedIndices.isEmpty) return Duration(milliseconds: 200);
     final medianIndex = renderedIndices.elementAt(renderedIndices.length ~/ 2);
@@ -431,7 +435,7 @@ class _MusicScreenTabViewState extends ConsumerState<MusicScreenTabView>
           );
 
     var showFastScroller = ref.watch(finampSettingsProvider.showFastScroller);
-    return RefreshIndicator(
+    return FinampRefresh(
       onRefresh: () async => _refresh(),
       child:
           showFastScroller &&

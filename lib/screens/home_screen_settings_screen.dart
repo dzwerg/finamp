@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/Buttons/cta_medium.dart';
 import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/HomeScreen/home_screen_content.dart';
@@ -445,7 +446,9 @@ class _GlobalSearchBoxState extends ConsumerState<GlobalSearchBox> {
             SizedBox(
               width: kMinInteractiveDimension * 0.65,
               height: kMinInteractiveDimension * 0.65,
-              child: CircularProgressIndicator(strokeWidth: 1, color: DefaultTextStyle.of(context).style.color),
+              child: FinampLoading(
+                indicator: CircularProgressIndicator(strokeWidth: 1, color: DefaultTextStyle.of(context).style.color),
+              ),
             ),
             Text(context.l10n.loading),
           ],

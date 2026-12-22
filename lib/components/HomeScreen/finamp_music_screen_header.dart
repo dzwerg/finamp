@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
@@ -194,10 +195,12 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
                                   right: statusIcon != null ? -4 : 3,
                                   child: SizedBox.square(
                                     dimension: statusIcon != null ? 20.0 : 10.0,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 1,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        Theme.of(context).colorScheme.onSurface,
+                                    child: FinampLoading(
+                                      indicator: CircularProgressIndicator(
+                                        strokeWidth: 1,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          Theme.of(context).colorScheme.onSurface,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -445,7 +448,9 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
                                     return SizedBox(
                                       width: 24,
                                       height: 24,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: activeTabTextColor),
+                                      child: FinampLoading(
+                                        indicator: CircularProgressIndicator(strokeWidth: 2, color: activeTabTextColor),
+                                      ),
                                     );
                                   }
                                   return SizedBox.shrink();

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -73,7 +74,7 @@ class _AppDirectoryLocationFormState extends State<AppDirectoryLocationForm> {
               } else if (snapshot.hasError) {
                 return Text(snapshot.error.toString());
               } else {
-                return const CircularProgressIndicator.adaptive();
+                return const FinampLoading(indicator: CircularProgressIndicator.adaptive());
               }
             },
           ),

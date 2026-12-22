@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/AlbumScreen/download_button.dart';
 import 'package:finamp/components/ArtistScreen/artist_screen_content_flexible_space_bar.dart';
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
@@ -250,7 +251,7 @@ class _ArtistScreenContentState extends ConsumerState<ArtistScreenContent> {
         ? albumArtistAlbumsAsync.length + trackCount
         : null;
 
-    return RefreshIndicator(
+    return FinampRefresh(
       onRefresh: _refresh,
       child: PaddedCustomScrollview(
         slivers: <Widget>[
@@ -392,7 +393,7 @@ class _ArtistScreenContentState extends ConsumerState<ArtistScreenContent> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-                child: Center(child: CircularProgressIndicator.adaptive()),
+                child: Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive())),
               ),
             ),
         ],

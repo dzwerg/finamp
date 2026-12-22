@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:finamp/services/eink_policy.dart';
+import 'package:finamp/components/display_motion.dart';
 import 'package:balanced_text/balanced_text.dart';
 import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/PlayerScreen/control_area.dart';
@@ -128,7 +130,11 @@ class PlayerScreen extends StatelessWidget {
                 const Spacer(),
                 state.isFailed
                     ? Icon(Icons.refresh, size: imageSize)
-                    : SizedBox(width: imageSize, height: imageSize, child: const CircularProgressIndicator.adaptive()),
+                    : SizedBox(
+                        width: imageSize,
+                        height: imageSize,
+                        child: const FinampLoading(indicator: CircularProgressIndicator.adaptive()),
+                      ),
                 const Spacer(),
                 BalancedText(
                   switch (state) {
@@ -223,6 +229,7 @@ class _PlayerScreenContent extends ConsumerWidget {
             if (!FinampSettingsHelper.finampSettings.disableGesture) {
               Navigator.of(context).push(
                 _buildSlideRouteTransition(
+                  context,
                   playerScreen,
                   const LyricsScreen(),
                   routeSettings: const RouteSettings(name: LyricsScreen.routeName),
@@ -331,10 +338,12 @@ class _PlayerScreenContent extends ConsumerWidget {
                                     bottom: constraints.maxHeight * 0.03,
                                     right: max(0, constraints.maxHeight * 0.03 - 20),
                                   ),
-                                  child: Hero(
-                                    tag: "player",
-                                    child: PlayerScreenAlbumImage(
-                                      showHiddenPlayerActions: !controller.shouldShow(PlayerHideable.bottomActions),
+                                  child: FinampHero(
+                                    Hero(
+                                      tag: "player",
+                                      child: PlayerScreenAlbumImage(
+                                        showHiddenPlayerActions: !controller.shouldShow(PlayerHideable.bottomActions),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -413,15 +422,19 @@ class _PlayerScreenContent extends ConsumerWidget {
 
   // This causes the source widget to blink if it does not have a key set.
   PageRouteBuilder<SlideTransition> _buildSlideRouteTransition(
+    BuildContext context,
     Widget sourceWidget,
     Widget targetWidget, {
     RouteSettings? routeSettings,
   }) {
+    final duration = EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 300);
     return PageRouteBuilder(
+      transitionDuration: duration,
+      reverseTransitionDuration: duration,
       settings: routeSettings,
       pageBuilder: (context, animation, secondaryAnimation) => targetWidget,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
-        if (MediaQuery.disableAnimationsOf(context)) {
+        if (EinkPolicy.reduceMotion(context)) {
           return child;
         }
         const curve = Curves.ease;
@@ -491,6 +504,7 @@ class _PlayerScreenContent extends ConsumerWidget {
                   onPressed: () {
                     Navigator.of(context).push(
                       _buildSlideRouteTransition(
+                        context,
                         playerScreen,
                         const LyricsScreen(),
                         routeSettings: const RouteSettings(name: LyricsScreen.routeName),

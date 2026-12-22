@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/eink_policy.dart';
 import 'package:balanced_text/balanced_text.dart';
 import 'package:finamp/components/AlbumScreen/download_button.dart';
@@ -79,7 +80,7 @@ class _HomeScreenContentState extends ConsumerState<HomeScreenContent>
   Widget build(BuildContext context) {
     super.build(context);
     widget.refresh?.callback = _refresh;
-    return RefreshIndicator(
+    return FinampRefresh(
       onRefresh: () async => _refresh(),
       child: CustomScrollView(
         slivers: [
@@ -396,7 +397,7 @@ class HomeScreenSectionContent extends ConsumerWidget {
   }
 
   Widget _buildHorizontalSkeletonLoader(WidgetRef ref) {
-    if (EinkPolicy.of(ref.context)) return Center(child: Text(AppLocalizations.of(ref.context)!.loading));
+    if (EinkPolicy.reduceMotion(ref.context)) return Center(child: Text(AppLocalizations.of(ref.context)!.loading));
     final skeletonCount = homeScreenSectionItemLimit;
 
     final skeletonBaseColor = Theme.brightnessOf(ref.context) == Brightness.light

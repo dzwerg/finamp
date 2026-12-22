@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/services/feedback_helper.dart';
 import 'package:flutter/material.dart';
@@ -100,9 +101,7 @@ class ToggleableListTile extends ConsumerWidget {
                   ),
                 Padding(
                   padding: EdgeInsets.only(left: showDivider ? 8.0 : 16.0, right: 12.0),
-                  child: isLoading
-                      ? const CircularProgressIndicator()
-                      : trailing ?? Icon(icon, size: iconSize, color: themeColor),
+                  child: isLoading ? const FinampLoading() : trailing ?? Icon(icon, size: iconSize, color: themeColor),
                 ),
               ],
             ),

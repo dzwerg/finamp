@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/services/queue_service.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
@@ -59,7 +60,7 @@ class _PresetChipsState extends State<PresetChips> {
     if (_controller == null) {
       _controller = ScrollController(initialScrollOffset: offset);
     } else {
-      if (MediaQuery.disableAnimationsOf(context)) {
+      if (EinkPolicy.reduceMotion(context)) {
         _controller!.jumpTo(offset);
       } else {
         _controller!.animateTo(offset, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);

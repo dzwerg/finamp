@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:collection/collection.dart';
 import 'package:finamp/components/Buttons/cta_medium.dart';
 import 'package:finamp/components/PlayerScreen/queue_source_helper.dart';
@@ -70,7 +71,7 @@ class _AddToPlaylistListState extends State<AddToPlaylistList> {
               if (index == 1) {
                 return createNewPlaylistButton(context);
               } else {
-                return const Center(child: CircularProgressIndicator.adaptive());
+                return const Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive()));
               }
             }, childCount: 2),
           );

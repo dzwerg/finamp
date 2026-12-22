@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
@@ -44,7 +45,11 @@ class _ServerDiscoveryStatusState extends State<ServerDiscoveryStatus> {
           children: [
             const Padding(
               padding: EdgeInsets.all(4.0),
-              child: SizedBox(height: 20.0, width: 20.0, child: CircularProgressIndicator(strokeWidth: 2.0)),
+              child: SizedBox(
+                height: 20.0,
+                width: 20.0,
+                child: FinampLoading(indicator: CircularProgressIndicator(strokeWidth: 2.0)),
+              ),
             ),
             const SizedBox(width: 8.0),
             Flexible(child: Text(strings.loginFlowLocalNetworkServersScanningForServers, style: style)),

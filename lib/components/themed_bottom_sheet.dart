@@ -42,6 +42,7 @@ Future<T?> showThemedBottomSheet<T>({
     showDragHandle: showDragHandle,
   );
   return await showModalBottomSheet<T>(
+    sheetAnimationStyle: EinkPolicy.sheetAnimation(context),
     context: context,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20.0))),
     isScrollControlled: true,

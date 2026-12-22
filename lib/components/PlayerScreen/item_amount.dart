@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/services/item_amount_provider.dart';
@@ -31,11 +32,13 @@ class ItemAmount extends ConsumerWidget {
           spacing: 4.0,
           children: [
             if (itemCount.isLoading)
-              CircularProgressIndicator(
-                constraints: const BoxConstraints(minWidth: 16, minHeight: 16, maxWidth: 16, maxHeight: 16),
-                padding: const EdgeInsets.all(2.0),
-                color: color ?? Theme.of(context).textTheme.bodySmall!.color ?? Colors.white,
-                strokeWidth: 2.0,
+              FinampLoading(
+                indicator: CircularProgressIndicator(
+                  constraints: const BoxConstraints(minWidth: 16, minHeight: 16, maxWidth: 16, maxHeight: 16),
+                  padding: const EdgeInsets.all(2.0),
+                  color: color ?? Theme.of(context).textTheme.bodySmall!.color ?? Colors.white,
+                  strokeWidth: 2.0,
+                ),
               ),
             Text(
               itemCount.hasValue

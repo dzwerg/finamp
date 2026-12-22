@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finamp/services/eink_policy.dart';
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/color_schemes.g.dart';
 import 'package:finamp/components/Buttons/cta_medium.dart';
 import 'package:finamp/components/Shortcuts/global_shortcut_manager.dart';
@@ -169,7 +171,7 @@ class OutputMenuHeader extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8.0),
               child: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 1000),
+                duration: EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 1000),
                 switchOutCurve: const Threshold(0.0),
                 child: Consumer(
                   builder: (context, ref, child) {
@@ -249,7 +251,7 @@ class _OutputTargetListState extends State<OutputTargetList> {
               if (index == 1) {
                 return openOsOutputOptionsButton(context);
               } else {
-                return const Center(child: CircularProgressIndicator.adaptive());
+                return const Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive()));
               }
             }, childCount: 2),
           );

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/eink_policy.dart';
 import 'package:app_links/app_links.dart';
 import 'package:audio_service/audio_service.dart';
@@ -1026,7 +1027,7 @@ class FinampApp extends ConsumerWidget {
     final eink = ref.watch(finampSettingsProvider.einkMode);
     final amoledTheme = ref.watch(finampSettingsProvider.amoledTheme);
     final locale = ref.watch(finampSettingsProvider.locale);
-    final transitionBuilder = MediaQuery.disableAnimationsOf(context)
+    final transitionBuilder = eink || MediaQuery.disableAnimationsOf(context)
         ? PageTransitionsTheme(
             // Disable page transitions on all platforms if [disableAnimations] is true, otherwise use default transitions
             builders: TargetPlatform.values.fold(
@@ -1190,7 +1191,9 @@ class ErrorScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Hero(tag: "finamp_logo", child: SvgPicture.asset('images/finamp_cropped.svg', width: 75, height: 75)),
+              FinampHero(
+                Hero(tag: "finamp_logo", child: SvgPicture.asset('images/finamp_cropped.svg', width: 75, height: 75)),
+              ),
               const SizedBox(height: 16.0),
               Text.rich(
                 TextSpan(
@@ -1311,6 +1314,9 @@ class FinampScrollBehavior extends MaterialScrollBehavior {
 class NoTransitionPageTransitionsBuilder extends PageTransitionsBuilder {
   /// Constructs a page transition that doesn't animate anything.
   const NoTransitionPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
 
   @override
   Widget buildTransitions<T>(

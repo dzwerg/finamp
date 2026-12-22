@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/LoginScreen/login_server_selection_page.dart';
 import 'package:finamp/models/jellyfin_models.dart';
 import 'package:finamp/screens/view_selector.dart';
@@ -58,9 +59,13 @@ class _LoginFlowState extends State<LoginFlow> {
           Route<void> route;
 
           Route<void> createRoute(Widget page) => PageRouteBuilder<void>(
+            transitionDuration: EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 300),
+            reverseTransitionDuration: EinkPolicy.reduceMotion(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
             pageBuilder: (context, animation, secondaryAnimation) => page,
             transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              if (MediaQuery.disableAnimationsOf(context)) {
+              if (EinkPolicy.reduceMotion(context)) {
                 return child;
               }
               final pushingNext = secondaryAnimation.status == AnimationStatus.forward;

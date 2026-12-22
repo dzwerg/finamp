@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:finamp/components/confirmation_prompt_dialog.dart';
 import 'package:finamp/components/themed_bottom_sheet.dart';
@@ -161,7 +162,11 @@ class _ClientCertificateMenuContentState extends ConsumerState<_ClientCertificat
                 child: FilledButton.tonal(
                   onPressed: _importing ? null : _importCertificate,
                   child: _importing
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5))
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: FinampLoading(indicator: CircularProgressIndicator(strokeWidth: 2.5)),
+                        )
                       : Text(l10n.importClientCertificate),
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'package:finamp/services/eink_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:marquee/marquee.dart';
 
@@ -21,6 +22,9 @@ class ScrollingTextHelper extends StatelessWidget {
       height: 1.0, // Force single line height
     );
 
+    if (EinkPolicy.reduceMotion(context)) {
+      return Text(text, style: style, textAlign: alignment, overflow: TextOverflow.ellipsis, maxLines: 1);
+    }
     return SizedBox(
       height: 20.0, // Fixed height for single line
       child: Marquee(

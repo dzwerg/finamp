@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -85,7 +86,7 @@ class ActiveDownloadsScreen extends StatelessWidget {
               ),
             );
           } else {
-            return const Center(child: CircularProgressIndicator.adaptive());
+            return const Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive()));
           }
         },
       ),

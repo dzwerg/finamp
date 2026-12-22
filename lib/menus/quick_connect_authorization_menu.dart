@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:balanced_text/balanced_text.dart';
 import 'package:finamp/components/themed_bottom_sheet.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -104,10 +105,12 @@ class _QuickConnectInputState extends State<QuickConnectInput> {
       QuickConnectAuthorizationState.processing => SizedBox(
         width: 24.0,
         height: 24.0,
-        child: CircularProgressIndicator(
-          strokeCap: StrokeCap.round,
-          strokeWidth: 3.5,
-          color: Theme.of(context).colorScheme.onSurface,
+        child: FinampLoading(
+          indicator: CircularProgressIndicator(
+            strokeCap: StrokeCap.round,
+            strokeWidth: 3.5,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
       QuickConnectAuthorizationState.success => Icon(

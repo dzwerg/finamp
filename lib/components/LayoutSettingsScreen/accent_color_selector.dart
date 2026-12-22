@@ -1,3 +1,4 @@
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/color_schemes.g.dart';
 import 'package:finamp/extensions/color_extensions.dart';
 import 'package:finamp/extensions/string.dart';
@@ -26,6 +27,7 @@ class AccentColorSelector extends ConsumerWidget {
             ? null
             : () {
                 showModalBottomSheet<void>(
+                  sheetAnimationStyle: EinkPolicy.sheetAnimation(context),
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,

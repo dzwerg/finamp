@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/PlayerScreen/queue_list.dart';
 import 'package:finamp/components/PlayerScreen/sleep_timer_cancel_dialog.dart';
 import 'package:finamp/components/themed_bottom_sheet.dart';
@@ -204,7 +205,7 @@ class _TrackMenuState extends ConsumerState<TrackMenu> with TickerProviderStateM
   void scrollToExtent(DraggableScrollableController scrollController, double? percentage) {
     var currentSize = scrollController.size;
     if ((percentage != null && currentSize < percentage) || scrollController.size == inputStep) {
-      if (MediaQuery.disableAnimationsOf(context)) {
+      if (EinkPolicy.reduceMotion(context)) {
         scrollController.jumpTo(percentage ?? oldExtent);
       } else {
         scrollController.animateTo(
@@ -428,7 +429,7 @@ class _TrackMenuState extends ConsumerState<TrackMenu> with TickerProviderStateM
         SliverToBoxAdapter(
           child: ClipRect(
             child: AnimatedSize(
-              duration: trackMenuDefaultAnimationDuration,
+              duration: EinkPolicy.reduceMotion(context) ? Duration.zero : trackMenuDefaultAnimationDuration,
               curve: Curves.easeInOut,
               clipBehavior: Clip.none,
               alignment: Alignment.topCenter,
@@ -439,7 +440,7 @@ class _TrackMenuState extends ConsumerState<TrackMenu> with TickerProviderStateM
                   fit: OverflowBoxFit.deferToChild,
                   alignment: Alignment.topCenter,
                   child: AnimatedSwitcher(
-                    duration: trackMenuDefaultAnimationDuration,
+                    duration: EinkPolicy.reduceMotion(context) ? Duration.zero : trackMenuDefaultAnimationDuration,
                     switchInCurve: Curves.easeInOut,
                     switchOutCurve: Curves.easeInOut,
                     layoutBuilder: (currentChild, previousChildren) {
@@ -449,7 +450,7 @@ class _TrackMenuState extends ConsumerState<TrackMenu> with TickerProviderStateM
                       );
                     },
                     transitionBuilder: (child, animation) {
-                      if (MediaQuery.disableAnimationsOf(context)) {
+                      if (EinkPolicy.reduceMotion(context)) {
                         return child;
                       }
                       // Determine if this is the incoming or outgoing child

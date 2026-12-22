@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/PlayerScreen/queue_source_helper.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -32,7 +33,7 @@ class PlayerScreenAlbumImage extends ConsumerWidget {
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
           // show loading indicator
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: FinampLoading());
         }
         final currentTrack = snapshot.data!.currentTrack;
 

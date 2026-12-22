@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/Buttons/cta_huge.dart';
 import 'package:finamp/components/finamp_icon.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -22,7 +23,7 @@ class LoginSplashPage extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 80.0, bottom: 40.0),
-              child: Hero(tag: "finamp_logo", child: FinampIcon(150, 150)),
+              child: FinampHero(Hero(tag: "finamp_logo", child: FinampIcon(150, 150))),
             ),
             RichText(
               text: TextSpan(

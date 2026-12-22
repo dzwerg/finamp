@@ -80,9 +80,10 @@ void scrollToKey({required GlobalKey key, Duration duration = const Duration(mil
   // add a delay.
   // TODO either watch for previous tracks renderobject to be correct height or just calculate scroll offset ourselves without delay.
   await Future<void>.delayed(Duration(milliseconds: 200));
+  if (key.currentContext == null) return;
   await Scrollable.ensureVisible(
     key.currentContext!,
-    duration: MediaQuery.disableAnimationsOf(key.currentContext!) ? Duration.zero : duration,
+    duration: EinkPolicy.reduceMotion(key.currentContext!) ? Duration.zero : duration,
     curve: Curves.easeInOutCubic,
     alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
   );
@@ -191,9 +192,13 @@ class _QueueListState extends ConsumerState<QueueList> {
             final changeHeight = _queueService.getQueue().previousTracks.length * QueueListTile.height;
             widget.scrollController.position.correctBy(expanded ? changeHeight : -changeHeight);
             if (expanded) {
+              if (EinkPolicy.reduceMotion(context)) {
+                widget.scrollController.jumpTo(widget.scrollController.offset - 100);
+                return;
+              }
               widget.scrollController.animateTo(
                 widget.scrollController.offset - 100,
-                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds: 500),
+                duration: const Duration(milliseconds: 500),
                 curve: Curves.easeInOutCubic,
               );
             }
@@ -222,8 +227,8 @@ class _QueueListState extends ConsumerState<QueueList> {
       SliverToBoxAdapter(key: queueHeaderKey),
       SliverStickyHeader(
         header: AnimatedSize(
-          duration: const Duration(milliseconds: 300),
-          reverseDuration: const Duration(milliseconds: 200),
+          duration: EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 300),
+          reverseDuration: EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 200),
           curve: Curves.easeInOutCubic,
           alignment: Alignment.topCenter,
           clipBehavior: Clip.antiAlias,
@@ -344,6 +349,7 @@ Future<dynamic> showQueueBottomSheet(BuildContext context, WidgetRef ref) {
   );
 
   return showModalBottomSheet(
+    sheetAnimationStyle: EinkPolicy.sheetAnimation(context),
     context: context,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24.0))),
     isScrollControlled: true,

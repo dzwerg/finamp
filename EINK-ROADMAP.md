@@ -16,10 +16,10 @@ Target: a comfortable, reliable Jellyfin offline player for color e-paper Androi
 - [x] Acceptance: settings survive relaunch; switching off immediately restores the user's previous normal theme/options; widget tests cover defaults, toggling, persistence and color artwork policy.
 
 ## WP2 – reduce unnecessary rendering and animations
-- [ ] Audit transitions, Hero animations, fades, shimmer/animated skeletons, spinners, marquee, visualizers and repeating UI timers. Use a central reduced-motion policy; honor system accessibility preferences too.
-- [ ] Replace infinite animations with static status indicators and clear text; use immediate navigation/transitions where compatible. Replace marquee by ellipsis or accessible static wrapping.
-- [ ] Keep scroll/gesture interactions responsive; no forced full redraws, global frame rate caps, sleep loops or changes to audio timing. Localize rebuilds; do not make a whole screen depend on a rapidly changing playback stream.
-- [ ] Acceptance: no intentional repeating decorative animation when enabled; loading/error/empty states still communicate status; normal mode retains existing animation behavior. Test transitions and persistent loading state (avoid pumpAndSettle on intentional normal-mode infinite animations).
+- [x] Audit transitions, Hero animations, fades, shimmer/animated skeletons, spinners, marquee, visualizers and repeating UI timers. Use a central reduced-motion policy; honor system accessibility preferences too.
+- [x] Replace infinite animations with static status indicators and clear text; use immediate navigation/transitions where compatible. Replace marquee by ellipsis or accessible static wrapping.
+- [x] Keep scroll/gesture interactions responsive; no forced full redraws, global frame rate caps, sleep loops or changes to audio timing. Localize rebuilds; do not make a whole screen depend on a rapidly changing playback stream.
+- [x] Acceptance: no intentional repeating decorative animation when enabled; loading/error/empty states still communicate status; normal mode retains existing animation behavior. Test transitions and persistent loading state (avoid pumpAndSettle on intentional normal-mode infinite animations).
 
 ## WP3 – player and library optimization
 - [ ] Apply E-Ink policy to mini player, full player, queue, album/artist/track lists, search, download UI and relevant dialogs. Avoid redesigning unrelated navigation.
@@ -71,3 +71,11 @@ Hive field 167 defaults off. The layout switch selects a fixed light theme witho
 - `flutter gen-l10n`, `dart run build_runner build --delete-conflicting-outputs`, `dart format` on edited sources and `git diff --check` succeeded. Existing generator warnings concern the pinned analyzer language level and json_annotation constraint.
 - `flutter analyze --no-pub` returned the same 19 baseline diagnostics. `flutter test --no-pub -r expanded test/eink_settings_test.dart test/item_card_semantics_test.dart test/music_screen_header_semantics_test.dart` passed 4/4. The first widget fixture blocked on file I/O with the fake clock and was stopped. The passing suite isolates the widget clock from a separate disk-backed Hive reopen test.
 - Device restart, readability and Android system bars remain hardware checks.
+
+### WP2 · reduced motion (WP1 commit `e7d84a0`)
+
+Static localized loading labels or compact semantic icons, pull-to-refresh, no decorative loops, static track markers, line-level synced lyrics, still titles, Hero suppression and instant navigation/menu transitions. The index scrolling library requires positive duration, so use 1 ms. The download overview now owns and disposes one count timer. Sleep timer, background service clocks and snackbar startup checks remain functional. Flutter controls can still have short interaction feedback.
+
+- `dart format` on edited sources and `git diff --check` passed. `flutter analyze --no-pub` returned the 19 baseline diagnostics only.
+- `flutter test --no-pub -r expanded test/eink_motion_test.dart test/server_discovery_status_test.dart test/artist_download_count_test.dart test/track_letter_navigation_test.dart test/eink_settings_test.dart` passed 32/32. Includes 30 seconds of simulated loading, system reduced motion, zero-duration transitions and normal-mode spinner/marquee.
+- Next WP3, including the existing toolbar overflow. Local tools are under /workspace/work (flutter/bin, bin, pub, home and sysroot). Run with PATH prefixed by both bin directories, PUB_CACHE and HOME pointing at those local directories.

@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/finamp_user_helper.dart';
 import 'package:finamp/services/genre_screen_provider.dart';
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ class _GenreScreenState extends ConsumerState<GenreScreen> {
 
     return Scaffold(
       extendBody: true,
-      body: RefreshIndicator(
+      body: FinampRefresh(
         onRefresh: _refresh,
         child: GenreScreenContent(key: _contentKey, parent: genre, library: _finampUserHelper.currentUser?.currentView),
       ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/services/eink_policy.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:finamp/color_schemes.g.dart';
@@ -134,7 +135,7 @@ class NowPlayingBar extends ConsumerWidget {
                         decoration: const ShapeDecoration(shape: Border(), color: Color.fromRGBO(0, 0, 0, 0.3)),
                         child: (retryCallback != null)
                             ? const Icon(Icons.refresh, size: albumImageSize)
-                            : const Center(child: CircularProgressIndicator.adaptive()),
+                            : const Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive())),
                       ),
                       Expanded(
                         child: Container(
@@ -162,11 +163,16 @@ class NowPlayingBar extends ConsumerWidget {
 
   static Future<void> openPlayerScreen() async {
     minimizeSplitScreen.value = false;
-    await GlobalSnackbar.navigatorState?.push(
+    final navigator = GlobalSnackbar.navigatorState;
+    if (navigator == null) return;
+    final duration = EinkPolicy.reduceMotion(navigator.context) ? Duration.zero : const Duration(milliseconds: 300);
+    await navigator.push(
       PageRouteBuilder<void>(
+        transitionDuration: duration,
+        reverseTransitionDuration: duration,
         pageBuilder: (context, animation, secondaryAnimation) => const PlayerScreen(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          if (MediaQuery.disableAnimationsOf(context)) {
+          if (EinkPolicy.reduceMotion(context)) {
             return child;
           }
           const begin = Offset(0.0, 1.0);
@@ -535,31 +541,33 @@ class NowPlayingBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final queueService = GetIt.instance<QueueService>();
 
-    return Hero(
-      tag: "nowplaying",
-      createRectTween: (from, to) => RectTween(begin: from, end: from),
-      child: PlayerScreenTheme(
-        // The now playing bar must be enclosed in a SafeArea at all times so that the enclosing scaffold properly adds
-        // bottom padding, even if the now playing bar itself is empty.
-        child: SafeArea(
-          // use consumer to obtain ref of correct (player screen theme) ProviderContainer
-          child: Consumer(
-            builder: (context, ref, child) {
-              ref.listen(currentTrackMetadataProvider, (metadataOrNull, metadata) {}); // keep provider alive
-              return StreamBuilder<FinampQueueInfo?>(
-                stream: queueService.getQueueStream(),
-                initialData: queueService.getQueue(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasData && snapshot.data!.saveState.isRestoring && !usingPlayerSplitScreen) {
-                    return buildLoadingQueueBar(ref, snapshot.data!.saveState);
-                  } else if (snapshot.hasData && snapshot.data!.currentTrack != null && !usingPlayerSplitScreen) {
-                    return buildNowPlayingBar(ref, snapshot.data!.currentTrack!);
-                  } else {
-                    return const SizedBox.shrink();
-                  }
-                },
-              );
-            },
+    return FinampHero(
+      Hero(
+        tag: "nowplaying",
+        createRectTween: (from, to) => RectTween(begin: from, end: from),
+        child: PlayerScreenTheme(
+          // The now playing bar must be enclosed in a SafeArea at all times so that the enclosing scaffold properly adds
+          // bottom padding, even if the now playing bar itself is empty.
+          child: SafeArea(
+            // use consumer to obtain ref of correct (player screen theme) ProviderContainer
+            child: Consumer(
+              builder: (context, ref, child) {
+                ref.listen(currentTrackMetadataProvider, (metadataOrNull, metadata) {}); // keep provider alive
+                return StreamBuilder<FinampQueueInfo?>(
+                  stream: queueService.getQueueStream(),
+                  initialData: queueService.getQueue(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasData && snapshot.data!.saveState.isRestoring && !usingPlayerSplitScreen) {
+                      return buildLoadingQueueBar(ref, snapshot.data!.saveState);
+                    } else if (snapshot.hasData && snapshot.data!.currentTrack != null && !usingPlayerSplitScreen) {
+                      return buildNowPlayingBar(ref, snapshot.data!.currentTrack!);
+                    } else {
+                      return const SizedBox.shrink();
+                    }
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),

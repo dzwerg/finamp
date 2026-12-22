@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/AddToPlaylistScreen/add_to_playlist_button.dart';
 import 'package:finamp/components/global_snackbar.dart';
 import 'package:finamp/extensions/string.dart';
@@ -786,13 +787,15 @@ class TrackListItemTile extends ConsumerWidget {
             child: Container(
               constraints: const BoxConstraints(minWidth: 22.0),
               child: isCurrentTrack && isCurrentlyPlaying && !features.contains(TrackListItemFeatures.cover)
-                  ? MiniMusicVisualizer(
-                      animate: true,
-                      color: Theme.of(context).colorScheme.secondary,
-                      width: 4,
-                      height: 15,
-                      radius: 2,
-                    )
+                  ? EinkPolicy.reduceMotion(context)
+                        ? const Icon(Icons.play_arrow, size: 20)
+                        : MiniMusicVisualizer(
+                            animate: true,
+                            color: Theme.of(context).colorScheme.secondary,
+                            width: 4,
+                            height: 15,
+                            radius: 2,
+                          )
                   : Text(
                       features.contains(TrackListItemFeatures.listIndex)
                           ? ((listIndex ?? 0) + 1).toString()
@@ -817,11 +820,19 @@ class TrackListItemTile extends ConsumerWidget {
                     Container(
                       foregroundDecoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(albumCoverBorderRadius),
-                        color: Colors.black.withValues(alpha: 0.4),
+                        color: EinkPolicy.reduceMotion(context)
+                            ? Colors.transparent
+                            : Colors.black.withValues(alpha: 0.4),
                       ),
                       child: AlbumImage(item: baseItem, borderRadius: BorderRadius.circular(albumCoverBorderRadius)),
                     ),
-                    MiniMusicVisualizer(animate: true, color: Colors.white, width: 4, height: 15, radius: 2),
+                    if (EinkPolicy.reduceMotion(context))
+                      const ColoredBox(
+                        color: Colors.black,
+                        child: Icon(Icons.play_arrow, color: Colors.white, size: 18),
+                      )
+                    else
+                      MiniMusicVisualizer(animate: true, color: Colors.white, width: 4, height: 15, radius: 2),
                   ],
                 )
               : AlbumImage(item: baseItem, borderRadius: BorderRadius.circular(albumCoverBorderRadius)),

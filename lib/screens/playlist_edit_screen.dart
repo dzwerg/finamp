@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finamp/services/eink_policy.dart';
+import 'package:finamp/components/display_motion.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:finamp/components/AlbumScreen/track_list_tile.dart';
 import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
@@ -294,8 +296,10 @@ class _PlaylistEditScreenState extends ConsumerState<PlaylistEditScreen> {
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.all(20.0),
-                          child: CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(ColorScheme.of(context).primary),
+                          child: FinampLoading(
+                            indicator: CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(ColorScheme.of(context).primary),
+                            ),
                           ),
                         ),
                       ),
@@ -644,7 +648,7 @@ class _PlaylistSaveFABState extends State<_PlaylistSaveFAB> with SingleTickerPro
           heroTag: 'playlist-edit-save-fab',
           onPressed: isSaving || showingSuccess ? null : widget.onPressed,
           icon: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 250),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             transitionBuilder: (child, anim) => FadeTransition(
@@ -658,12 +662,12 @@ class _PlaylistSaveFABState extends State<_PlaylistSaveFAB> with SingleTickerPro
                     key: ValueKey('saving-icon'),
                     height: 22,
                     width: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: FinampLoading(indicator: CircularProgressIndicator(strokeWidth: 2)),
                   )
                 : const Icon(TablerIcons.device_floppy, key: ValueKey('save-icon')),
           ),
           label: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: EinkPolicy.reduceMotion(context) ? Duration.zero : const Duration(milliseconds: 250),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             transitionBuilder: (child, anim) => FadeTransition(

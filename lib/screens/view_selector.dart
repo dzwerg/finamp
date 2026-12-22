@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
 import 'package:finamp/screens/music_screen.dart';
 import 'package:flutter/material.dart';
@@ -141,7 +142,7 @@ class _ViewSelectorState extends State<ViewSelector> {
               ),
             );
           } else {
-            return const Center(child: CircularProgressIndicator.adaptive());
+            return const Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive()));
           }
         },
       ),

@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/LoginScreen/server_discovery_status.dart';
 import 'package:finamp/components/finamp_icon.dart';
@@ -132,7 +133,7 @@ class LoginServerSelectionPageState extends ConsumerState<LoginServerSelectionPa
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 32.0, bottom: 20.0),
-              child: Hero(tag: "finamp_logo", child: FinampIcon(75, 75)),
+              child: FinampHero(Hero(tag: "finamp_logo", child: FinampIcon(75, 75))),
             ),
             Text(
               AppLocalizations.of(context)!.loginFlowServerSelectionHeading,
@@ -194,7 +195,7 @@ class LoginServerSelectionPageState extends ConsumerState<LoginServerSelectionPa
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Padding(padding: EdgeInsets.all(4.0), child: CircularProgressIndicator()),
+                          const Padding(padding: EdgeInsets.all(4.0), child: FinampLoading()),
                           const SizedBox(width: 8.0),
                           Text(
                             AppLocalizations.of(context)!.connectingToServer,

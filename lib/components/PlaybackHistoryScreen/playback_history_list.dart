@@ -1,3 +1,4 @@
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/AlbumScreen/track_list_tile.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/services/datetime_helper.dart';
@@ -73,7 +74,7 @@ class PlaybackHistoryList extends StatelessWidget {
             }).toList(),
           );
         } else {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: FinampLoading());
         }
       },
     );

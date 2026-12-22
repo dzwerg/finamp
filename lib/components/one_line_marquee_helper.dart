@@ -1,3 +1,4 @@
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,7 @@ class OneLineMarqueeHelper extends ConsumerWidget {
     // TODO should this be on its own setting along with the player screen?
     // But I feel having a marquee by default on the player screen is less of an issue then on the now playing bar,
     // so that would push us towards not unifying them.  Maybe this is fine as-is?
-    if (!ref.watch(finampSettingsProvider.preferMarqueeOverOverflowingTwoLine)) {
+    if (EinkPolicy.reduceMotion(context) || !ref.watch(finampSettingsProvider.preferMarqueeOverOverflowingTwoLine)) {
       return Text(text, style: style, overflow: TextOverflow.ellipsis, maxLines: 1);
     }
 

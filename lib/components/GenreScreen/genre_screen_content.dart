@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/components/display_motion.dart';
 import 'package:finamp/components/Buttons/simple_button.dart';
 import 'package:finamp/components/GenreScreen/genre_count_column.dart';
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
@@ -401,7 +402,7 @@ class _GenreScreenContentState extends ConsumerState<GenreScreenContent> {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: Center(child: CircularProgressIndicator.adaptive()),
+              child: Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive())),
             ),
           ),
       ],
