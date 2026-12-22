@@ -5,14 +5,19 @@ import 'package:flutter/material.dart';
 /// Leave the original indicator unmounted when motion is reduced. Muting its
 /// ticker alone would leave an arbitrary frame with no useful status.
 class FinampLoading extends StatelessWidget {
-  const FinampLoading({super.key, this.indicator = const CircularProgressIndicator()});
+  const FinampLoading({super.key, this.indicator = const CircularProgressIndicator(), this.fullPage = false});
 
   final CircularProgressIndicator indicator;
+  final bool fullPage;
 
   @override
   Widget build(BuildContext context) {
     if (!EinkPolicy.reduceMotion(context)) return indicator;
     final label = AppLocalizations.of(context)!.loading;
+    final text = Text(label, textAlign: TextAlign.center, style: TextTheme.of(context).bodyMedium);
+    // SliverFillRemaining measures its child before layout. A page has space
+    // for the label, so it must not consult a LayoutBuilder for its size.
+    if (fullPage) return Semantics(liveRegion: true, child: text);
     return Semantics(
       label: label,
       liveRegion: true,
@@ -27,7 +32,7 @@ class FinampLoading extends StatelessWidget {
                 child: Icon(Icons.hourglass_empty, color: indicator.color),
               );
             }
-            return Text(label, textAlign: TextAlign.center, style: TextTheme.of(context).bodyMedium);
+            return text;
           },
         ),
       ),

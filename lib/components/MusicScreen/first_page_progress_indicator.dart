@@ -10,6 +10,6 @@ class FirstPageProgressIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.all(32),
-    child: Center(child: FinampLoading(indicator: CircularProgressIndicator.adaptive())),
+    child: Center(child: FinampLoading(fullPage: true, indicator: CircularProgressIndicator.adaptive())),
   );
 }
