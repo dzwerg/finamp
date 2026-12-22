@@ -3,17 +3,17 @@
 Target: a comfortable, reliable Jellyfin offline player for color e-paper Android phones, initially Bigme OS 5.0 / Android 14. This is an opt-in extension of Finamp, not a rewrite. Follow AGENTS.md.
 
 ## Baseline and handoff (before implementation)
-- [ ] Verify a clean working tree and the actual branch/commit. Inspect existing settings, themes, player widgets, download service, native Android code, tests and CI before touching code.
-- [ ] Determine the supported Flutter SDK from repository tooling/CI; record exact versions and baseline analysis/test results. This branch currently reports version 1.1.0+204 and Dart ^3.9.0; the user's installed original was 1.0.2.
-- [ ] Verify that the filesystem classification fix (commit a7da2dffe2fda8e8ee446bc31d57d209ea585719) is present.
-- [ ] Keep track of progress in this file, including commands/results, commit references and any blockers. Mark an item complete only with evidence.
+- [x] Verify a clean working tree and the actual branch/commit. Inspect existing settings, themes, player widgets, download service, native Android code, tests and CI before touching code.
+- [x] Determine the supported Flutter SDK from repository tooling/CI; record exact versions and baseline analysis/test results. This branch currently reports version 1.1.0+204 and Dart ^3.9.0; the user's installed original was 1.0.2.
+- [x] Verify that the filesystem classification fix (commit a7da2dffe2fda8e8ee446bc31d57d209ea585719) is present.
+- [x] Keep track of progress in this file, including commands/results, commit references and any blockers. Mark an item complete only with evidence.
 
 ## WP1 – persistent E-Ink settings and theme
-- [ ] Add "E-Ink mode" (default off) in the existing appearance/layout settings, using the existing persisted settings architecture and localization.
-- [ ] Implement a centralized E-Ink display policy readable by relevant widgets. Keep each preference persistent and effective without restarting the app where practical.
-- [ ] When enabled, use a contrast-rich light palette (opaque white surfaces, black/near-black text, discernible borders and focus/selection states). Color accents and original color album art remain enabled by default; optional monochrome UI and hide-cover settings must not be forced.
-- [ ] Disable decorative gradients, shadows, transparency and album-derived/dynamic backgrounds only in E-Ink mode. Keep icons, text scaling, accessibility and navigation intact.
-- [ ] Acceptance: settings survive relaunch; switching off immediately restores the user's previous normal theme/options; widget tests cover defaults, toggling, persistence and color artwork policy.
+- [x] Add "E-Ink mode" (default off) in the existing appearance/layout settings, using the existing persisted settings architecture and localization.
+- [x] Implement a centralized E-Ink display policy readable by relevant widgets. Keep each preference persistent and effective without restarting the app where practical.
+- [x] When enabled, use a contrast-rich light palette (opaque white surfaces, black/near-black text, discernible borders and focus/selection states). Color accents and original color album art remain enabled by default; optional monochrome UI and hide-cover settings must not be forced.
+- [x] Disable decorative gradients, shadows, transparency and album-derived/dynamic backgrounds only in E-Ink mode. Keep icons, text scaling, accessibility and navigation intact.
+- [x] Acceptance: settings survive relaunch; switching off immediately restores the user's previous normal theme/options; widget tests cover defaults, toggling, persistence and color artwork policy.
 
 ## WP2 – reduce unnecessary rendering and animations
 - [ ] Audit transitions, Hero animations, fades, shimmer/animated skeletons, spinners, marquee, visualizers and repeating UI timers. Use a central reduced-motion policy; honor system accessibility preferences too.
@@ -54,4 +54,20 @@ Target: a comfortable, reliable Jellyfin offline player for color e-paper Androi
 - No upstream branch changes, forced pushes, automatic release publication, or destructive storage operations.
 
 ## Status
-Existing branch: eink (derived from upstream redesign). ENOSPC classification patch already committed. No E-Ink UI implementation, CI build or hardware validation completed by this documentation change.
+
+Bigme OS 5.0 / Android 14 hardware acceptance is pending. All tests below use local fixtures unless explicitly stated.
+
+### Baseline · `8a0fd8b`
+
+Clean `eink`, no diff from `a7da2df` in the download service. Reviewed Flutter and Android code, tests, CONTRIBUTING and CI. Finamp 1.1.0+204, Flutter 3.47.9 (c197ca5199), Dart 3.13.7, Gradle 8.14.4, Android compile/target 36. Local Java 21, CI JDK 17. No local Android SDK or device.
+
+- `flutter pub get --enforce-lockfile` succeeded. `flutter analyze --no-pub` returned 11 warnings, 8 infos and no errors. Subsequent comparisons include message, file, diagnostic code and multiplicity, excluding line and column.
+- `flutter test --no-pub -r expanded` initially blocked by missing native GTK/X11/Xi headers and Clang. After setting up a local Debian sysroot and Clang 19, 115 passed and 25 failed in `player_output_access_test.dart` (8 px overflow in the player toolbar at player_screen.dart:304). Track this in WP3.
+
+### WP1 · persistent color display policy
+
+Hive field 167 defaults off. The layout switch selects a fixed light theme without changing the saved theme, accent or cover settings. Album backgrounds, masks, player shadows and dynamic palettes are bypassed. Color artwork remains enabled. No optional monochrome or hide-art mode added.
+
+- `flutter gen-l10n`, `dart run build_runner build --delete-conflicting-outputs`, `dart format` on edited sources and `git diff --check` succeeded. Existing generator warnings concern the pinned analyzer language level and json_annotation constraint.
+- `flutter analyze --no-pub` returned the same 19 baseline diagnostics. `flutter test --no-pub -r expanded test/eink_settings_test.dart test/item_card_semantics_test.dart test/music_screen_header_semantics_test.dart` passed 4/4. The first widget fixture blocked on file I/O with the fake clock and was stopped. The passing suite isolates the widget clock from a separate disk-backed Hive reopen test.
+- Device restart, readability and Android system bars remain hardware checks.

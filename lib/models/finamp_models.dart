@@ -333,6 +333,7 @@ class DefaultSettings {
   static const closeToTray = false;
   static const minimizeToTray = false;
   static const startMinimizedToTray = false;
+  static const einkMode = false;
   static const followRedirects = false;
   // iOS/macos player can start to struggle at 2000 tracks.  Android can run out of memory with 10,000-20,000 tracks.
   // Linux/Windows use mpv shim which handles all queueing in dart, so they shouldn't have any limitations.
@@ -491,6 +492,7 @@ class FinampSettings {
     this.closeToTray = DefaultSettings.closeToTray,
     this.minimizeToTray = DefaultSettings.minimizeToTray,
     this.startMinimizedToTray = DefaultSettings.startMinimizedToTray,
+    this.einkMode = DefaultSettings.einkMode,
     this.followRedirects = DefaultSettings.followRedirects,
   });
 
@@ -1018,6 +1020,9 @@ class FinampSettings {
   /// The maximum size we want a queue to reach.  We will not hard-enforce this, but individual items will be trimmed
   /// when adding to queue and we will cancel auto-restore for queues over this size.
   int? playerQueueLimit;
+
+  @HiveField(167, defaultValue: DefaultSettings.einkMode)
+  bool einkMode;
 
   static Future<FinampSettings> create() async {
     final downloadLocation = await DownloadLocation.create(

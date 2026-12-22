@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/color_schemes.g.dart';
 import 'package:finamp/components/Buttons/finamp_extended_floating_action_button.dart';
 import 'package:finamp/components/PlayerScreen/player_screen_appbar_title.dart';
@@ -724,6 +725,7 @@ class LyricsListMask extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (EinkPolicy.of(context)) return child;
     return ShaderMask(
       shaderCallback: (bounds) {
         return LinearGradient(

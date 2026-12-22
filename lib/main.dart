@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:app_links/app_links.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:background_downloader/background_downloader.dart';
@@ -451,7 +452,7 @@ Future<void> _setupOSIntegration(List<String> commandLineArgs) async {
 
   if (Platform.isAndroid) {
     var themeModeChannel = MethodChannel("com.unicornsonlsd.finamp/set_native_theme");
-    GetIt.instance<ProviderContainer>().listen(finampSettingsProvider.themeMode, (_, mode) {
+    GetIt.instance<ProviderContainer>().listen(effectiveThemeModeProvider, (_, mode) {
       _mainLog.info("Setting android native theme to $mode");
       themeModeChannel.invokeMethod("setNativeThemeMode", {
         "targetMode": switch (mode) {
@@ -1021,7 +1022,8 @@ class FinampApp extends ConsumerWidget {
     Color? accentColor = ref.watch(
       useSystemTheme ? finampSettingsProvider.systemAccentColor : finampSettingsProvider.accentColor,
     );
-    final themeMode = ref.watch(finampSettingsProvider.themeMode);
+    final themeMode = ref.watch(effectiveThemeModeProvider);
+    final eink = ref.watch(finampSettingsProvider.einkMode);
     final amoledTheme = ref.watch(finampSettingsProvider.amoledTheme);
     final locale = ref.watch(finampSettingsProvider.locale);
     final transitionBuilder = MediaQuery.disableAnimationsOf(context)
@@ -1079,31 +1081,34 @@ class FinampApp extends ConsumerWidget {
       },
       initialRoute: SplashScreen.routeName,
       navigatorObservers: [SplitScreenNavigatorObserver(), KeepScreenOnObserver()],
-      builder: buildPlayerSplitScreenScaffold,
-      theme: ThemeData(
-        brightness: Brightness.light,
-        colorScheme: getColorScheme(accentColor, Brightness.light, amoledTheme),
-        appBarTheme: const AppBarThemeData(
-          systemOverlayStyle: SystemUiOverlayStyle(
-            statusBarBrightness: Brightness.light,
-            statusBarIconBrightness: Brightness.dark,
-            systemNavigationBarIconBrightness: Brightness.dark,
-          ),
-        ),
-        snackBarTheme: const SnackBarThemeData(
-          //TODO get rid of floating action buttons and re-enable the floating behavior and insetPadding
-          // behavior: SnackBarBehavior.floating,
-          elevation: 10.0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12.0))),
-          // insetPadding: EdgeInsets.symmetric(
-          //   horizontal: 12.0,
-          //   vertical: 0.0,
-          // ),
-          dismissDirection: DismissDirection.horizontal,
-        ),
-        tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 800), preferBelow: false),
-        pageTransitionsTheme: transitionBuilder,
-      ),
+      builder: (context, child) => EinkPolicy(enabled: eink, child: buildPlayerSplitScreenScaffold(context, child)),
+      themeAnimationDuration: eink ? Duration.zero : kThemeAnimationDuration,
+      theme: eink
+          ? EinkPolicy.theme(transitionBuilder)
+          : ThemeData(
+              brightness: Brightness.light,
+              colorScheme: getColorScheme(accentColor, Brightness.light, amoledTheme),
+              appBarTheme: const AppBarThemeData(
+                systemOverlayStyle: SystemUiOverlayStyle(
+                  statusBarBrightness: Brightness.light,
+                  statusBarIconBrightness: Brightness.dark,
+                  systemNavigationBarIconBrightness: Brightness.dark,
+                ),
+              ),
+              snackBarTheme: const SnackBarThemeData(
+                //TODO get rid of floating action buttons and re-enable the floating behavior and insetPadding
+                // behavior: SnackBarBehavior.floating,
+                elevation: 10.0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12.0))),
+                // insetPadding: EdgeInsets.symmetric(
+                //   horizontal: 12.0,
+                //   vertical: 0.0,
+                // ),
+                dismissDirection: DismissDirection.horizontal,
+              ),
+              tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 800), preferBelow: false),
+              pageTransitionsTheme: transitionBuilder,
+            ),
       darkTheme: ThemeData(
         brightness: Brightness.dark,
         colorScheme: getColorScheme(accentColor, Brightness.dark, amoledTheme),

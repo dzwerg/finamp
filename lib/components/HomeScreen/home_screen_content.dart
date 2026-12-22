@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:balanced_text/balanced_text.dart';
 import 'package:finamp/components/AlbumScreen/download_button.dart';
 import 'package:finamp/components/Buttons/cta_small.dart';
@@ -395,6 +396,7 @@ class HomeScreenSectionContent extends ConsumerWidget {
   }
 
   Widget _buildHorizontalSkeletonLoader(WidgetRef ref) {
+    if (EinkPolicy.of(ref.context)) return Center(child: Text(AppLocalizations.of(ref.context)!.loading));
     final skeletonCount = homeScreenSectionItemLimit;
 
     final skeletonBaseColor = Theme.brightnessOf(ref.context) == Brightness.light

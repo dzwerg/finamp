@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/MusicScreen/item_wrapper.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
 import 'package:finamp/components/finamp_icon.dart';
@@ -128,7 +129,7 @@ class FinampMusicScreenHeader extends ConsumerWidget implements PreferredSizeWid
                   SizedBox(width: _upperToolbarHeight + 6, height: _upperToolbarHeight, child: FinampAppBarBackButton())
                 else
                   Material(
-                    elevation: 3.0,
+                    elevation: EinkPolicy.of(context) ? 0 : 3.0,
                     surfaceTintColor: Colors.transparent,
                     shadowColor: Theme.brightnessOf(context) == Brightness.dark
                         ? Colors.transparent

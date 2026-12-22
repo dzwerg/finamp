@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:finamp/extensions/color_extensions.dart';
 import 'package:finamp/services/album_image_provider.dart';
@@ -43,6 +44,9 @@ class PlayerScreenTheme extends StatelessWidget {
       },
       child: Consumer(
         builder: (context, ref, child) {
+          if (EinkPolicy.of(context)) {
+            return AnimatedTheme(data: Theme.of(context), duration: Duration.zero, child: child!);
+          }
           // precache adjacent themes
           final List<FinampQueueItem> precacheItems = GetIt.instance<QueueService>().peekQueue(
             next: 2,
@@ -89,6 +93,9 @@ class ItemTheme extends StatelessWidget {
       overrides: [localThemeInfoProvider.overrideWithValue(ThemeInfo(item))],
       child: Consumer(
         builder: (context, ref, child) {
+          if (EinkPolicy.of(context)) {
+            return AnimatedTheme(data: Theme.of(context), duration: Duration.zero, child: child!);
+          }
           var theme = Theme.of(context).withColorScheme(ref.watch(localThemeProvider));
           if (themeOverride != null) {
             theme = themeOverride!(theme);
@@ -117,6 +124,7 @@ final Provider<FinampImage> localImageProvider = Provider((ref) {
 }, dependencies: [localThemeInfoProvider]);
 
 final Provider<ColorScheme> localThemeProvider = Provider((ref) {
+  if (ref.watch(finampSettingsProvider.einkMode)) return EinkPolicy.colors;
   var image = ref.watch(localImageProvider);
   if (image is FinampThemeImage) {
     return ref.watch(finampThemeFromImageProvider(image.colorRequest));
@@ -126,6 +134,7 @@ final Provider<ColorScheme> localThemeProvider = Provider((ref) {
 
 @riverpod
 ColorScheme finampTheme(Ref ref, ThemeInfo request) {
+  if (ref.watch(finampSettingsProvider.einkMode)) return EinkPolicy.colors;
   var image = ref.watch(themeImageProvider(request));
   return ref.watch(finampThemeFromImageProvider(image.colorRequest));
 }

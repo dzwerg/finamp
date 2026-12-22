@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/PlayerScreen/queue_source_helper.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/finamp_models.dart';
@@ -96,13 +97,15 @@ class PlayerScreenAlbumImage extends ConsumerWidget {
                       // Load player cover at max size to allow more seamless scaling
                       autoScale: false,
                       decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            blurRadius: 24,
-                            offset: const Offset(0, 4),
-                            color: Colors.black.withValues(alpha: 0.3),
-                          ),
-                        ],
+                        boxShadow: EinkPolicy.of(context)
+                            ? null
+                            : [
+                                BoxShadow(
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 4),
+                                  color: Colors.black.withValues(alpha: 0.3),
+                                ),
+                              ],
                       ),
                     ),
                   );

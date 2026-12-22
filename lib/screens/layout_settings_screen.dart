@@ -85,6 +85,7 @@ class _LayoutSettingsScreenState extends ConsumerState<LayoutSettingsScreen> {
             onTap: () => Navigator.of(context).pushNamed(TabsSettingsScreen.routeName),
           ),
           const Divider(),
+          const EinkToggle(),
           const ThemeSelector(),
           const AmoledTheme(),
           const UseMonochromeIcon(),
@@ -110,6 +111,18 @@ class _LayoutSettingsScreenState extends ConsumerState<LayoutSettingsScreen> {
       ),
     );
   }
+}
+
+class EinkToggle extends ConsumerWidget {
+  const EinkToggle({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SwitchListTile.adaptive(
+    title: Text(context.l10n.einkMode),
+    subtitle: Text(context.l10n.einkDescription),
+    value: ref.watch(finampSettingsProvider.einkMode),
+    onChanged: FinampSetters.setEinkMode,
+  );
 }
 
 class AllowSplitScreenSwitch extends ConsumerWidget {

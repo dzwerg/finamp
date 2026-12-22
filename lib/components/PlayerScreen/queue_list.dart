@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:finamp/components/AddToPlaylistScreen/add_to_playlist_button.dart';
 import 'package:finamp/components/AlbumScreen/track_list_tile.dart';
@@ -715,12 +716,17 @@ class _CurrentTrackState extends ConsumerState<CurrentTrack> {
           const horizontalPadding = 8.0;
           const albumImageSize = 70.0;
 
-          final elapsedPartBackgroundColor = ColorScheme.of(context).primary;
-          final remainingPartBackgroundColor = Color.alphaBlend(
-            elapsedPartBackgroundColor.withValues(alpha: 0.7),
-            // this is an approximation, the actual background has the blurred cover image
-            ref.watch(brightnessProvider) == Brightness.dark ? Colors.black : Colors.white,
-          );
+          final eink = EinkPolicy.of(context);
+          final elapsedPartBackgroundColor = eink
+              ? EinkPolicy.colors.surfaceContainerHighest
+              : ColorScheme.of(context).primary;
+          final remainingPartBackgroundColor = eink
+              ? Colors.white
+              : Color.alphaBlend(
+                  elapsedPartBackgroundColor.withValues(alpha: 0.7),
+                  // this is an approximation, the actual background has the blurred cover image
+                  ref.watch(brightnessProvider) == Brightness.dark ? Colors.black : Colors.white,
+                );
           final averageBackgroundColor = Color.alphaBlend(
             elapsedPartBackgroundColor.withValues(alpha: 0.5),
             remainingPartBackgroundColor,
@@ -731,7 +737,7 @@ class _CurrentTrackState extends ConsumerState<CurrentTrack> {
             pinned: true,
             collapsedHeight: 70.0,
             expandedHeight: 70.0,
-            elevation: 10.0,
+            elevation: eink ? 0 : 10.0,
             leading: const Padding(padding: EdgeInsets.zero),
             forceMaterialTransparency: true,
             flexibleSpace: Container(
@@ -771,17 +777,12 @@ class _CurrentTrackState extends ConsumerState<CurrentTrack> {
                               FeedbackHelper.feedback(FeedbackType.selection);
                               _audioHandler.togglePlayback();
                             },
-                            icon: mediaState!.playbackState.playing
-                                ? const Icon(
-                                    TablerIcons.player_pause,
-                                    size: 32,
-                                    shadows: <Shadow>[Shadow(color: Colors.black, blurRadius: 10.0)],
-                                  )
-                                : const Icon(
-                                    TablerIcons.player_play,
-                                    size: 32,
-                                    shadows: <Shadow>[Shadow(color: Colors.black, blurRadius: 10.0)],
-                                  ),
+                            style: eink ? IconButton.styleFrom(backgroundColor: Colors.black) : null,
+                            icon: Icon(
+                              mediaState!.playbackState.playing ? TablerIcons.player_pause : TablerIcons.player_play,
+                              size: 32,
+                              shadows: eink ? null : const [Shadow(color: Colors.black, blurRadius: 10.0)],
+                            ),
                             color: Colors.white,
                           ),
                         ),

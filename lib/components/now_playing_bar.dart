@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:finamp/color_schemes.g.dart';
 import 'package:finamp/components/AddToPlaylistScreen/add_to_playlist_button.dart';
@@ -43,22 +44,26 @@ class NowPlayingBar extends ConsumerWidget {
 
   BoxDecoration? getShadow(BuildContext context) => BoxDecoration(
     borderRadius: const BorderRadius.all(Radius.circular(12.0)),
-    boxShadow: [
-      BoxShadow(
-        blurRadius: 12.0,
-        spreadRadius: 8.0,
-        color: Theme.brightnessOf(context) == Brightness.light
-            ? darkColorScheme.surface.withValues(alpha: 0.15)
-            : darkColorScheme.surface.withValues(alpha: 0.7),
-      ),
-    ],
+    border: EinkPolicy.of(context) ? Border.all() : null,
+    boxShadow: EinkPolicy.of(context)
+        ? null
+        : [
+            BoxShadow(
+              blurRadius: 12.0,
+              spreadRadius: 8.0,
+              color: Theme.brightnessOf(context) == Brightness.light
+                  ? darkColorScheme.surface.withValues(alpha: 0.15)
+                  : darkColorScheme.surface.withValues(alpha: 0.7),
+            ),
+          ],
   );
 
   Color getProgressForegroundColor(WidgetRef ref) {
-    return ColorScheme.of(ref.context).primary;
+    return EinkPolicy.of(ref.context) ? EinkPolicy.colors.surfaceContainerHighest : ColorScheme.of(ref.context).primary;
   }
 
   Color getProgressBackgroundColor(WidgetRef ref) {
+    if (EinkPolicy.of(ref.context)) return Colors.white;
     return Color.alphaBlend(
       getProgressForegroundColor(ref).withValues(alpha: 0.75),
       // this is an approximation, the actual background has the blurred cover image
@@ -68,7 +73,9 @@ class NowPlayingBar extends ConsumerWidget {
 
   Widget buildLoadingQueueBar(WidgetRef ref, SavedQueueState state) {
     assert(state.isRestoring);
-    final progressBackgroundColor = getProgressBackgroundColor(ref).withValues(alpha: 0.5);
+    final progressBackgroundColor = EinkPolicy.of(ref.context)
+        ? Colors.white
+        : getProgressBackgroundColor(ref).withValues(alpha: 0.5);
     var context = ref.context;
     final queueService = GetIt.instance<QueueService>();
     final retryCallback = switch (state) {
@@ -105,7 +112,7 @@ class NowPlayingBar extends ConsumerWidget {
               color: Theme.brightnessOf(context) == Brightness.dark
                   ? IconTheme.of(context).color!.withValues(alpha: 0.1)
                   : Theme.of(context).cardColor,
-              elevation: 8.0,
+              elevation: EinkPolicy.of(context) ? 0 : 8.0,
               child: Container(
                 width: MediaQuery.widthOf(context),
                 height: albumImageSize,
@@ -248,7 +255,7 @@ class NowPlayingBar extends ConsumerWidget {
                   color: Theme.brightnessOf(context) == Brightness.dark
                       ? IconTheme.of(context).color!.withValues(alpha: 0.1)
                       : Theme.of(context).cardColor,
-                  elevation: 8.0,
+                  elevation: EinkPolicy.of(context) ? 0 : 8.0,
                   // If we have a media item and the player hasn't finished, show
                   // the now playing bar.
                   child: //TODO move into separate component and share with queue list
@@ -291,8 +298,11 @@ class NowPlayingBar extends ConsumerWidget {
                                     FeedbackHelper.feedback(FeedbackType.light);
                                     unawaited(audioHandler.togglePlayback());
                                   },
+                                  style: EinkPolicy.of(context)
+                                      ? IconButton.styleFrom(backgroundColor: Colors.black)
+                                      : null,
                                   color: Colors.white,
-                                  icon: PlayerButtons.buildPlayPauseIcon(ref, shadow: true),
+                                  icon: PlayerButtons.buildPlayPauseIcon(ref, shadow: !EinkPolicy.of(context)),
                                 ),
                               ),
                           ],
@@ -494,7 +504,10 @@ class NowPlayingBar extends ConsumerWidget {
                                                 },
                                                 color: primaryTextColor,
                                                 visualDensity: VisualDensity.compact,
-                                                icon: PlayerButtons.buildPlayPauseIcon(ref, shadow: true),
+                                                icon: PlayerButtons.buildPlayPauseIcon(
+                                                  ref,
+                                                  shadow: !EinkPolicy.of(context),
+                                                ),
                                               ),
                                             ],
                                           ),

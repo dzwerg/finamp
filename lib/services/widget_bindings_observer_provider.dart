@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:finamp/services/finamp_settings_helper.dart';
+import 'package:finamp/services/eink_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,7 +40,7 @@ class _FinampProviderBuilderState extends ConsumerState<FinampProviderBuilder> w
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    ref.listenManual(finampSettingsProvider.themeMode, (_, _) => didChangePlatformBrightness());
+    ref.listenManual(effectiveThemeModeProvider, (_, _) => didChangePlatformBrightness());
     Future.microtask(() {
       didChangePlatformBrightness();
       didChangeMetrics();
@@ -55,7 +55,7 @@ class _FinampProviderBuilderState extends ConsumerState<FinampProviderBuilder> w
 
   @override
   void didChangePlatformBrightness() {
-    final themeMode = FinampSettingsHelper.finampSettings.themeMode;
+    final themeMode = ref.read(effectiveThemeModeProvider);
     var theme = switch (themeMode) {
       ThemeMode.system => View.of(context).platformDispatcher.platformBrightness,
       ThemeMode.light => Brightness.light,

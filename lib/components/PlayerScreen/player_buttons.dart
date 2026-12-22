@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/PlayerScreen/player_buttons_loop_mode.dart';
 import 'package:finamp/components/PlayerScreen/player_buttons_playback_order.dart';
 import 'package:finamp/components/Shortcuts/global_shortcut_manager.dart';
@@ -183,13 +184,15 @@ class _RoundedIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actualBorderRadius = borderRadius ?? BorderRadius.circular(height);
-    final actualIcon = icon is Icon ? _addDropShadow(icon as Icon, context) : icon;
+    final actualIcon = !EinkPolicy.of(context) && icon is Icon ? _addDropShadow(icon as Icon, context) : icon;
     final button = SizedBox(
       width: width,
       height: height,
       child: Material(
         borderRadius: actualBorderRadius,
-        color: IconTheme.of(context).color!.withValues(alpha: 0.15),
+        color: EinkPolicy.of(context)
+            ? EinkPolicy.colors.surfaceContainer
+            : IconTheme.of(context).color!.withValues(alpha: 0.15),
         child: InkWell(borderRadius: actualBorderRadius, onTap: onTap, child: actualIcon),
       ),
     );

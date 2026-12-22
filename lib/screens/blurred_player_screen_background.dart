@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_blurhash/flutter_blurhash.dart';
@@ -19,6 +20,7 @@ class BlurredPlayerScreenBackground extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (EinkPolicy.of(context)) return const SizedBox.shrink();
     final finampImage = ref.watch(localImageProvider);
     final localBlurhash = finampImage.item?.blurHash;
     final imageProvider = finampImage.image;

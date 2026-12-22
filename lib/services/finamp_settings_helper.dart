@@ -124,6 +124,7 @@ class FinampSettingsHelper {
 
   static void resetLayoutSettings() {
     FinampSettings finampSettingsTemp = finampSettings;
+    finampSettingsTemp.einkMode = DefaultSettings.einkMode;
 
     FinampSetters.setThemeMode(DefaultSettings.themeMode);
     FinampSetters.setAmoledTheme(DefaultSettings.amoledTheme);

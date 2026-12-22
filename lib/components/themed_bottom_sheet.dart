@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:finamp/components/padded_custom_scrollview.dart';
 import 'package:finamp/menus/components/menu_item_info_header.dart';
 import 'package:finamp/menus/components/playbackActions/playback_action_row.dart';
@@ -116,7 +117,7 @@ class _ThemedBottomSheetState extends ConsumerState<ThemedBottomSheet> {
     assert(widget.buildSlivers == null || widget.buildWrapper == null);
     assert(widget.buildSlivers != null || widget.buildWrapper != null);
     return Theme(
-      data: ThemeData(colorScheme: ref.watch(localThemeProvider)),
+      data: EinkPolicy.of(context) ? Theme.of(context) : ThemeData(colorScheme: ref.watch(localThemeProvider)),
       child: Builder(
         builder: (BuildContext context) {
           Widget child;
@@ -216,18 +217,19 @@ class MenuMask extends SingleChildRenderObjectWidget {
 
   @override
   RenderTrackMenuMask createRenderObject(BuildContext context) {
-    return RenderTrackMenuMask(height.raw);
+    return RenderTrackMenuMask(height.raw, EinkPolicy.of(context));
   }
 
   @override
   void updateRenderObject(BuildContext context, RenderTrackMenuMask renderObject) {
-    renderObject.updateHeight(height.raw);
+    renderObject.updateHeight(height.raw, EinkPolicy.of(context));
     super.updateRenderObject(context, renderObject);
   }
 }
 
 class RenderTrackMenuMask extends RenderProxySliver {
-  RenderTrackMenuMask(this.height);
+  RenderTrackMenuMask(this.height, this.solid);
+  bool solid;
 
   double height;
 
@@ -237,8 +239,10 @@ class RenderTrackMenuMask extends RenderProxySliver {
   @override
   bool get alwaysNeedsCompositing => child != null;
 
-  void updateHeight(double newHeight) {
-    if (height != newHeight) {
+  void updateHeight(double newHeight, bool newSolid) {
+    if (height != newHeight || solid != newSolid) {
+      solid = newSolid;
+      markNeedsPaint();
       height = newHeight;
       layer = null;
     }
@@ -247,6 +251,16 @@ class RenderTrackMenuMask extends RenderProxySliver {
   @override
   void paint(PaintingContext context, Offset offset) {
     if (child != null) {
+      if (solid) {
+        // Keep the pinned header clear without a translucent fade.
+        context.pushClipRect(
+          needsCompositing,
+          offset,
+          Rect.fromLTRB(0, height, constraints.crossAxisExtent, 99999),
+          super.paint,
+        );
+        return;
+      }
       layer ??= ShaderMaskLayer(
         shader: const LinearGradient(
           colors: [Color.fromARGB(0, 255, 255, 255), Color.fromARGB(255, 255, 255, 255)],

@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:finamp/services/eink_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_blurhash/flutter_blurhash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -345,8 +346,10 @@ class _ZoomedImage extends StatelessWidget {
         Positioned.fill(
           child: IgnorePointer(
             child: Container(
-              color: Colors.black.withValues(alpha: 0.5),
-              child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 5.0, sigmaY: 5.0), child: SizedBox.expand()),
+              color: EinkPolicy.of(context) ? Colors.black : Colors.black.withValues(alpha: 0.5),
+              child: EinkPolicy.of(context)
+                  ? const SizedBox.expand()
+                  : BackdropFilter(filter: ImageFilter.blur(sigmaX: 5.0, sigmaY: 5.0), child: SizedBox.expand()),
             ),
           ),
         ),
