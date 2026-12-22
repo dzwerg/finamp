@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:finamp/services/download_storage.dart';
 import 'package:finamp/components/album_image.dart';
 import 'package:finamp/hive_registrar.g.dart';
 import 'package:finamp/l10n/app_localizations.dart';
@@ -49,6 +50,23 @@ void main() {
   tearDown(() async {
     await Hive.close();
     await dir.delete(recursive: true);
+  });
+
+  test('download limits and cover prefetch are independent and persisted', () async {
+    final initial = FinampSettingsHelper.finampSettings;
+    expect(initial.prefetchCovers, isTrue);
+    expect(initial.lowConcurrencyDownloads, isFalse);
+    expect(transferLimit(initial), initial.maxConcurrentDownloads);
+    FinampSetters.setLowConcurrencyDownloads(true);
+    expect(transferLimit(FinampSettingsHelper.finampSettings), 1);
+    FinampSetters.setLowDownloadLimit(2);
+    FinampSetters.setPrefetchCovers(false);
+    await Hive.close();
+    await Hive.openBox<FinampSettings>(name);
+    final settings = FinampSettingsHelper.finampSettings;
+    expect(transferLimit(settings), 2);
+    expect(settings.prefetchCovers, isFalse);
+    expect(settings.einkMode, isFalse);
   });
 
   test('Hive reopens with E-Ink on and the original settings intact', () async {

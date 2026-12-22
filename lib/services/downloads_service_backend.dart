@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:core';
 import 'dart:io';
 
+import 'package:finamp/services/download_storage.dart';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:chopper/chopper.dart';
 import 'package:collection/collection.dart';
@@ -262,6 +263,10 @@ class IsarTaskQueue implements TaskQueue {
             .or()
             .typeEqualTo(DownloadItemType.image)
             .findAllSync()) {
+      if (_activeDownloads.contains(item.isarId)) {
+        unawaited(_downloadsService.storage.ready(item.fileTranscodingProfile?.downloadLocationId));
+        continue;
+      }
       if (item.file?.existsSync() ?? false) {
         _activeDownloads.remove(item.isarId);
         completed.add(item);
@@ -313,24 +318,58 @@ class IsarTaskQueue implements TaskQueue {
             .stateEqualTo(DownloadItemState.enqueued)
             .filter()
             .allOf<int, dynamic>(_activeDownloads, (q, element) => q.not().isarIdEqualTo(element))
+            .allOf<String?, dynamic>(
+              _downloadsService.storage.issues.value.keys,
+              (q, id) => q.not().fileTranscodingProfile((profile) => profile.downloadLocationIdEqualTo(id)),
+            )
             .limit(20)
             .findAllSync();
         if (nextTasks.isEmpty || !_downloadsService.allowDownloads || FinampSettingsHelper.finampSettings.isOffline) {
           return;
         }
         for (var task in nextTasks) {
-          if (task.file == null) {
+          if (task.fileTranscodingProfile == null || task.path == null) {
             _enqueueLog.severe("Received ${task.name} with no valid file path.");
             _isar.writeTxnSync(() {
               _downloadsService.updateItemState(task, DownloadItemState.failed);
             });
             continue;
           }
-          while (_activeDownloads.length >= FinampSettingsHelper.finampSettings.maxConcurrentDownloads ||
-              _finampUserHelper.currentUser == null) {
+          while (_activeDownloads.length >= transferLimit(FinampSettingsHelper.finampSettings)) {
+            if (!_downloadsService.allowDownloads ||
+                FinampSettingsHelper.finampSettings.isOffline ||
+                _finampUserHelper.currentUser == null) {
+              return;
+            }
             await Future<void>.delayed(const Duration(milliseconds: 500));
           }
-          await SchedulerBinding.instance.scheduleTask(() {
+          final id = task.fileTranscodingProfile!.downloadLocationId;
+          if (!await _downloadsService.storage.ready(id)) continue;
+          if (!_downloadsService.allowDownloads ||
+              FinampSettingsHelper.finampSettings.isOffline ||
+              _finampUserHelper.currentUser == null) {
+            return;
+          }
+          await SchedulerBinding.instance.scheduleTask(() async {
+            // The user may have cancelled while waiting for a worker or the OS.
+            final current = _isar.downloadItems.getSync(task.isarId);
+            if (current == null ||
+                current.state != DownloadItemState.enqueued ||
+                current.path != task.path ||
+                current.fileTranscodingProfile != task.fileTranscodingProfile ||
+                _downloadsService.storage.blocked(id)) {
+              return;
+            }
+            final location = current.fileDownloadLocation;
+            if (location == null ||
+                (location.baseDirectory.needsPath && !path_helper.isWithin(location.currentPath, current.file!.path))) {
+              _downloadsService.storage.pause(id, StorageIssue.missing);
+              return;
+            }
+            if (location.baseDirectory.needsPath && current.file!.existsSync()) {
+              _isar.writeTxnSync(() => _downloadsService.updateItemState(current, DownloadItemState.complete));
+              return;
+            }
             _activeDownloads.add(task.isarId);
             try {
               // Base URL shouldn't be null at this point (user has to be logged in
@@ -362,21 +401,29 @@ class IsarTaskQueue implements TaskQueue {
                 headers: _finampUserHelper.authorizationHeaders,
                 filename: path_helper.basename(task.path!),
               );
-              return Future.sync(() async {
-                //bool success = await FileDownloader().resume(downloadTask);
-                //if (!success) {
-                bool success = await FileDownloader().enqueue(downloadTask);
-                //}
-                if (!success) {
-                  // We currently have no way to recover here.  The user must re-sync to clear
-                  // the stuck download.
-                  _enqueueLog.severe("Task ${task.name} failed to enqueue with background_downloader.");
-                }
-              });
+              if (!await FileDownloader().enqueue(downloadTask)) {
+                _activeDownloads.remove(task.isarId);
+                if (!await _downloadsService.storage.ready(id)) return;
+                _isar.writeTxnSync(() {
+                  final latest = _isar.downloadItems.getSync(task.isarId);
+                  if (latest?.state == DownloadItemState.enqueued) {
+                    _downloadsService.updateItemState(latest!, DownloadItemState.failed);
+                  }
+                });
+              }
             } catch (e) {
+              _activeDownloads.remove(task.isarId);
+              final issue = storageIssue(e);
+              if (issue != null) {
+                _downloadsService.storage.pause(id, issue);
+                return;
+              }
               _enqueueLog.severe("Error creating download task for ${task.name}: $e.", e);
               _isar.writeTxnSync(() {
-                _downloadsService.updateItemState(task, DownloadItemState.failed);
+                final latest = _isar.downloadItems.getSync(task.isarId);
+                if (latest?.state == DownloadItemState.enqueued) {
+                  _downloadsService.updateItemState(latest!, DownloadItemState.failed);
+                }
               });
             }
             // Set priority high to prevent stalling
@@ -401,6 +448,41 @@ class IsarTaskQueue implements TaskQueue {
       }
     }
     return true;
+  }
+
+  final _pausing = <int>{};
+
+  /// Keep the persisted request when the OS loses a destination. User
+  /// cancellation instead moves it to notDownloaded and must win any race.
+  Future<void> pauseUnavailable() async {
+    // The status listener may currently be inside an Isar write transaction.
+    await Future<void>.value();
+    for (final key in _activeDownloads.toList()) {
+      final item = _isar.downloadItems.getSync(key);
+      if (item == null ||
+          !_downloadsService.storage.blocked(item.fileTranscodingProfile?.downloadLocationId) ||
+          !_pausing.add(key)) {
+        continue;
+      }
+      try {
+        if (await FileDownloader().cancelTaskWithId(key.toString())) {
+          _activeDownloads.remove(key);
+          _isar.writeTxnSync(() {
+            final current = _isar.downloadItems.getSync(key);
+            if (current != null &&
+                current.state == DownloadItemState.downloading &&
+                current.fileTranscodingProfile == item.fileTranscodingProfile &&
+                current.path == item.path) {
+              _downloadsService.updateItemState(current, DownloadItemState.enqueued);
+            }
+          });
+        }
+      } on Exception {
+        _enqueueLog.warning('Could not interrupt a transfer to an unavailable destination.');
+      } finally {
+        _pausing.remove(key);
+      }
+    }
   }
 
   /// Remove a download task from this queue and
@@ -443,6 +525,7 @@ class DownloadsDeleteService {
   final _deleteLogger = Logger("DeleteBuffer");
 
   final Set<int> _activeDeletes = {};
+  final _deferredDeletes = <int>{};
   Completer<void>? _callbacksComplete;
 
   DownloadsDeleteService(this._downloadsService) {
@@ -468,6 +551,7 @@ class DownloadsDeleteService {
     }
     try {
       _activeDeletes.clear();
+      _deferredDeletes.clear();
       _callbacksComplete = Completer();
       unawaited(_advanceQueue());
       await _callbacksComplete!.future;
@@ -498,7 +582,7 @@ class DownloadsDeleteService {
             .where()
             .typeEqualTo(type)
             .filter()
-            .allOf<int, dynamic>(_activeDeletes, (q, value) => q.not().idEqualTo(value))
+            .allOf<int, dynamic>([..._activeDeletes, ..._deferredDeletes], (q, value) => q.not().idEqualTo(value))
             .sortByAge() // Try to process oldest deletes first as they are more likely to be deletable
             .limit(_batchSize)
             .findAllSync();
@@ -517,6 +601,8 @@ class DownloadsDeleteService {
             await SchedulerBinding.instance
             // Set priority high to prevent stalling
             .scheduleTask(() => syncDelete(delete.data as int), Priority.animation + 100);
+          } on StorageUnavailable {
+            _deferredDeletes.add(delete.id);
           } catch (e, stack) {
             // we don't expect errors here, _syncDelete should already be catching everything
             // mark node as complete and continue
@@ -530,7 +616,7 @@ class DownloadsDeleteService {
           List<int> removable = [];
           // Items with unexpected ages have been re-added and need reprocessing
           for (int i = 0; i < canonDeletes.length; i++) {
-            if (wrappedDeletes[i].age == canonDeletes[i]?.age) {
+            if (!_deferredDeletes.contains(wrappedDeletes[i].id) && wrappedDeletes[i].age == canonDeletes[i]?.age) {
               removable.add(wrappedDeletes[i].id);
             }
           }
@@ -637,16 +723,22 @@ class DownloadsDeleteService {
       return;
     }
 
+    final id = item.fileTranscodingProfile?.downloadLocationId;
+    if (item.path != null && !await _downloadsService.storage.ready(id)) throw const StorageUnavailable();
     await _downloadsService.downloadTaskQueue.remove(item);
     if (item.file != null && item.file!.existsSync()) {
       try {
         await item.file!.delete();
         _deleteLogger.finer("Deleted file for ${item.name}");
-      } on PathNotFoundException {
-        _deleteLogger.info("File ${item.file!.path} for ${item.name} missing during delete.");
+      } on FileSystemException catch (error) {
+        if (error is! PathNotFoundException || !await _downloadsService.storage.ready(id)) {
+          _downloadsService.storage.pause(id, storageIssue(error)!);
+          throw const StorageUnavailable();
+        }
       }
     }
 
+    if (item.path != null && !await _downloadsService.storage.ready(id)) throw const StorageUnavailable();
     if (item.file != null && item.fileDownloadLocation!.useHumanReadableNames) {
       Directory trackDirectory = item.file!.parent;
       try {
@@ -688,6 +780,7 @@ class DownloadsSyncService {
 
   /// Currently processing syncs.  Will be null if no syncs are executing.
   final Set<int> _activeSyncs = {};
+  final _deferredSyncs = <int>{};
   final Set<int> _requireCompleted = {};
   final Set<int> _infoCompleted = {};
   Completer<void>? _callbacksComplete;
@@ -729,6 +822,7 @@ class DownloadsSyncService {
       _requireCompleted.clear();
       _infoCompleted.clear();
       _activeSyncs.clear();
+      _deferredSyncs.clear();
       _metadataCache = {};
       _childCache = {};
       _callbacksComplete = Completer();
@@ -763,7 +857,7 @@ class DownloadsSyncService {
             .where()
             .typeEqualTo(type)
             .filter()
-            .allOf<int, dynamic>(_activeSyncs, (q, value) => q.not().idEqualTo(value))
+            .allOf<int, dynamic>([..._activeSyncs, ..._deferredSyncs], (q, value) => q.not().idEqualTo(value))
             .sortByAge() // Prioritize required nodes
             .limit(_batchSize)
             .findAllSync();
@@ -792,6 +886,9 @@ class DownloadsSyncService {
                   // Set priority high to prevent stalling
                   Priority.animation + 100,
                 );
+              } on StorageUnavailable {
+                _deferredSyncs.add(wrappedSync.id);
+                failedSyncs.add(wrappedSync);
               } catch (e) {
                 // Re-enqueue failed syncs with lower priority
                 if (wrappedSync.age > 7) {
@@ -1166,10 +1263,11 @@ class DownloadsSyncService {
       //
       if (canonParent != null && canonParent!.type.hasFiles && asRequired) {
         if (canonParent!.syncDownloadLocation == null) {
-          _syncLogger.severe("could not download ${parent.name}, no download location found.");
-          _isar.writeTxnSync(() {
-            _downloadsService.updateItemState(canonParent!, DownloadItemState.failed);
-          });
+          _downloadsService.storage.pause(
+            canonParent!.syncTranscodingProfile?.downloadLocationId,
+            StorageIssue.missing,
+          );
+          throw const StorageUnavailable();
         } else {
           await _initiateDownload(canonParent!);
         }

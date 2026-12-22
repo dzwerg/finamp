@@ -3964,5 +3964,15 @@
     "einkProgress": "Playback progress refresh",
     "@einkProgress": {"description": "Display only playback refresh interval"},
     "einkStatic": "Static",
-    "@einkStatic": {"description": "Only update playback position on interaction and state changes"}
+    "@einkStatic": {"description": "Only update playback position on interaction and state changes"},
+    "lowConcurrencyDownloads": "Limit parallel downloads",
+    "@lowConcurrencyDownloads": {"description": "Enable low concurrency for downloads"},
+    "prefetchCovers": "Preload adjacent covers",
+    "@prefetchCovers": {"description": "Optional adjacent player image prefetch"},
+    "storageMissing": "Download storage unavailable. Reconnect it or select a location for new downloads.",
+    "@storageMissing": {"description": "Download queue paused for missing storage"},
+    "storageDenied": "Cannot write to download storage. Check access and retry.",
+    "@storageDenied": {"description": "Download queue paused for permission failure"},
+    "storageIo": "Storage error. Downloads paused.",
+    "@storageIo": {"description": "Download queue paused due to an I/O failure"}
 }

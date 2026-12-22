@@ -171,6 +171,9 @@ class FinampSettingsHelper {
 
   static void resetDownloadSettings() {
     FinampSettings finampSettingsTemp = finampSettings;
+    finampSettingsTemp.prefetchCovers = DefaultSettings.prefetchCovers;
+    finampSettingsTemp.lowDownloadLimit = DefaultSettings.lowDownloadLimit;
+    finampSettingsTemp.lowConcurrencyDownloads = DefaultSettings.lowConcurrencyDownloads;
 
     finampSettingsTemp.requireWifiForDownloads = DefaultSettings.requireWifiForDownloads;
     finampSettingsTemp.trackOfflineFavorites = DefaultSettings.trackOfflineFavorites;

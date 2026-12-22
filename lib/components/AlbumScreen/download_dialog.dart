@@ -29,6 +29,13 @@ class DownloadDialog extends ConsumerStatefulWidget {
   final DownloadStub item;
   final BaseItemId viewId;
   final String? downloadLocationId;
+
+  static bool get needsLocationSelection {
+    final settings = FinampSettingsHelper.finampSettings;
+    final id = settings.defaultDownloadLocation ?? settings.lastUsedDownloadLocationId;
+    return id != null && !settings.downloadLocationsMap.containsKey(id);
+  }
+
   final bool needsTranscode;
   final List<BaseItemDto>? children;
   final int? trackCount;
@@ -52,7 +59,7 @@ class DownloadDialog extends ConsumerStatefulWidget {
     if (!FinampSettingsHelper.finampSettings.downloadLocationsMap.containsKey(downloadLocation)) {
       downloadLocation = null;
     }
-    if (downloadLocation == null) {
+    if (downloadLocation == null && !needsLocationSelection) {
       var locations = FinampSettingsHelper.finampSettings.downloadLocationsMap.values.where(
         (element) => element.baseDirectory != DownloadLocationType.internalDocuments,
       );
@@ -179,6 +186,7 @@ class _DownloadDialogState extends ConsumerState<DownloadDialog> {
 
     DownloadLocation? getFirstSelectedLocation() {
       FinampSettings settings = FinampSettingsHelper.finampSettings;
+      if (DownloadDialog.needsLocationSelection) return selectedDownloadLocation;
       selectedDownloadLocation ??=
           settings.downloadLocationsMap[widget.downloadLocationId] ??
           settings.downloadLocationsMap[settings.lastUsedDownloadLocationId] ??
@@ -208,7 +216,7 @@ class _DownloadDialogState extends ConsumerState<DownloadDialog> {
           ),
 
           // Only show if there are multiple download locations
-          if (userSelectableDownloadLocations.length > 1)
+          if (userSelectableDownloadLocations.length > 1 || DownloadDialog.needsLocationSelection)
             Padding(
               padding: const EdgeInsets.only(top: 16.0, bottom: 8),
               child: Column(

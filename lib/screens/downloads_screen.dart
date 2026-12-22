@@ -1,3 +1,6 @@
+import 'package:finamp/screens/downloads_location_screen.dart';
+import 'package:finamp/services/download_storage.dart';
+import 'package:finamp/services/downloads_service.dart';
 import 'package:finamp/components/DownloadsScreen/download_error_screen_button.dart';
 import 'package:finamp/components/DownloadsScreen/downloaded_items_list.dart';
 import 'package:finamp/components/DownloadsScreen/downloads_overview.dart';
@@ -9,6 +12,7 @@ import 'package:finamp/components/padded_custom_scrollview.dart';
 import 'package:finamp/l10n/app_localizations.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../components/Buttons/simple_button.dart';
@@ -23,6 +27,7 @@ class DownloadsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
+    final storage = GetIt.instance<DownloadsService>().storage;
     return Scaffold(
       appBar: AppBar(
         title: Text(localizations.downloads),
@@ -33,6 +38,38 @@ class DownloadsScreen extends StatelessWidget {
         slivers: [
           SliverList(
             delegate: SliverChildListDelegate([
+              ValueListenableBuilder(
+                valueListenable: storage.issues,
+                builder: (context, issues, _) => Column(
+                  children: [
+                    for (final issue in issues.entries)
+                      ListTile(
+                        leading: const Icon(Icons.warning_amber),
+                        title: Text(storage.lookup(issue.key)?.name ?? localizations.downloadLocations),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(switch (issue.value) {
+                              StorageIssue.missing => localizations.storageMissing,
+                              StorageIssue.denied => localizations.storageDenied,
+                              StorageIssue.full => localizations.filesystemFull,
+                              StorageIssue.io => localizations.storageIo,
+                            }),
+                            Wrap(
+                              children: [
+                                TextButton(onPressed: storage.retry, child: Text(localizations.retry)),
+                                TextButton(
+                                  onPressed: () => Navigator.of(context).pushNamed(DownloadsLocationScreen.routeName),
+                                  child: Text(localizations.downloadLocations),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               const Padding(
                 // We don't have bottom padding here since the divider already provides bottom padding
                 padding: EdgeInsets.fromLTRB(8, 8, 8, 0),

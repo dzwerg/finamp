@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
+import 'package:finamp/services/download_storage.dart';
 import 'package:finamp/services/download_presentation.dart';
 import 'package:background_downloader/background_downloader.dart';
 import 'package:collection/collection.dart';
@@ -53,7 +54,11 @@ class DownloadsService {
   final StreamController<Map<String, int>> _downloadCountsStreamController = StreamController.broadcast();
 
   // Private flags/counters used to calculate public sync/download flags
-  bool _fileSystemFull = false;
+  late final storage = DownloadStorage(
+    (id) => FinampSettingsHelper.finampSettings.downloadLocationsMap[id],
+    restartDownloads,
+  );
+
   bool _showConnectionMessage = true;
   int _consecutiveConnectionErrors = 0;
   bool _connectionMessageShown = false;
@@ -73,7 +78,7 @@ class DownloadsService {
   bool forceFullSync = false;
 
   /// Causes the sync queue to stop processing new items
-  bool get allowSyncs => !_fileSystemFull && _consecutiveConnectionErrors < 10 && !_userDeleteRunning;
+  bool get allowSyncs => _consecutiveConnectionErrors < 10 && !_userDeleteRunning;
 
   /// Track app background time to trigger startup queue sync if app is in background
   /// for more than 5 hours, even if there is no full restart
@@ -202,7 +207,7 @@ class DownloadsService {
           DownloadItem? listener = _isar.downloadItems.getSync(int.parse(event.task.taskId));
           if (listener != null) {
             var newState = DownloadItemState.fromTaskStatus(event.status);
-            if (!listener.state.isFinal) {
+            if (!listener.state.isFinal && listener.state != DownloadItemState.notDownloaded) {
               // Completed images have their extension updated if possible.  Tracks
               // should already have extensions when enqueued.  Extensions only serve
               // to help the user with viewing files stored in custom download locations, so
@@ -237,29 +242,29 @@ class DownloadsService {
                     );
                   });
                 }
-                if (extension != null && listener.file!.path.endsWith(".image")) {
-                  // Do not wait for file move to complete to prevent slowing isar write
-                  unawaited(
-                    File(listener.file!.path)
-                        .rename(listener.file!.path.replaceFirst(RegExp(r'\.image$'), extension))
-                        .then((_) => null, onError: (Object e) => GlobalSnackbar.error(e)),
-                  );
-                  listener.path = listener.path!.replaceFirst(RegExp(r'\.image$'), extension);
+                if (extension != null && (listener.file?.path.endsWith(".image") ?? false)) {
+                  // Commit the new path only after the rename has succeeded.
+                  final oldFile = listener.file!;
+                  try {
+                    oldFile.renameSync(oldFile.path.replaceFirst(RegExp(r'\.image$'), extension));
+                    listener.path = listener.path!.replaceFirst(RegExp(r'\.image$'), extension);
+                  } on FileSystemException catch (error) {
+                    storage.pause(listener.fileTranscodingProfile?.downloadLocationId, storageIssue(error)!);
+                  }
                 }
               }
 
               if (newState == DownloadItemState.failed) {
-                final description = event.exception?.description ?? '';
-                final diskFull = RegExp(
-                  r'No space left on device|ENOSPC|Insufficient space to store the file',
-                  caseSensitive: false,
-                ).hasMatch(description);
-                if (diskFull) {
-                  // Retry items that failed from a full filesystem once the user
-                  // cleans it up and restarts/resyncs
+                final issue = storageIssue(event.exception);
+                if (issue != null) {
+                  final id = listener.fileTranscodingProfile?.downloadLocationId;
+                  // Avoid resubmission until a successful check of this exact destination.
                   newState = DownloadItemState.enqueued;
-                  if (!_fileSystemFull) {
-                    _fileSystemFull = true;
+                  final missingRoot =
+                      (listener.fileDownloadLocation?.baseDirectory.needsPath ?? false) &&
+                      !Directory(listener.fileDownloadLocation!.currentPath).existsSync();
+                  storage.pause(id, issue, automatic: missingRoot);
+                  if (issue == StorageIssue.full) {
                     GlobalSnackbar.message((scaffold) => AppLocalizations.of(scaffold)!.filesystemFull);
                   }
                 } else if (event.exception is TaskConnectionException) {
@@ -376,7 +381,12 @@ class DownloadsService {
       });
     }
 
+    storage.issues.addListener(() {
+      if (storage.paused) unawaited(downloadTaskQueue.pauseUnavailable());
+    });
     await downloadTaskQueue.initializeQueue();
+    final selected = FinampSettingsHelper.finampSettings.defaultDownloadLocation;
+    if (selected != null) unawaited(storage.ready(selected));
 
     // Wait a few seconds to not slow initial library load
     _finampUserHelper.runUserHook(() async {
@@ -539,7 +549,7 @@ class DownloadsService {
   /// an info link, even if children appropriate for a required node are present.
   Future<void> resync(DownloadStub stub, BaseItemId? viewId, {bool keepSlow = false, bool forceSync = false}) async {
     _consecutiveConnectionErrors = 0;
-    _fileSystemFull = false;
+    if (storage.paused) await storage.retry();
     // All sync actions from now until app closure are the direct result of user
     // input and should run at full speed.
     if (!keepSlow) {
@@ -581,6 +591,19 @@ class DownloadsService {
   /// to clear out any orphans, and deleting any file in the internal download locations with
   /// no completed metadata node pointing to it.  See additional comment on the node hierarchy.
   Future<void> repairAllDownloads() async {
+    // A repair cannot distinguish an inaccessible volume from a missing file.
+    // Validate before touching links, queued intent or any orphan files.
+    final destinations = <String?>{};
+    for (final profiles in [
+      _isar.downloadItems.where().userTranscodingProfileProperty().findAllSync(),
+      _isar.downloadItems.where().fileTranscodingProfileProperty().findAllSync(),
+      _isar.downloadItems.where().syncTranscodingProfileProperty().findAllSync(),
+    ]) {
+      destinations.addAll(profiles.nonNulls.map((profile) => profile.downloadLocationId));
+    }
+    for (final id in destinations) {
+      if (!await storage.ready(id)) return;
+    }
     // Step 1 - Remove invalid links and restore node hierarchy.
     _downloadsLogger.info("Starting downloads repair step 1");
     downloadCounts[repairStepTrackingName] = 1;
@@ -746,26 +769,6 @@ class DownloadsService {
           await deleteBuffer.deleteDownload(item);
       }
     }
-    // Clean up missing download locations.  Download location delete verification should theoretically prevent
-    // this from being needed outside dev builds.
-    _isar.writeTxnSync(() {
-      var userDownloadedItems = _isar.downloadItems.filter().userTranscodingProfileIsNotNull().findAllSync();
-      for (var item in userDownloadedItems) {
-        var locationId = item.userTranscodingProfile!.downloadLocationId;
-        if (!FinampSettingsHelper.finampSettings.downloadLocationsMap.containsKey(locationId)) {
-          _downloadsLogger.severe(
-            "Could not find download location $locationId for ${item.name}, resetting to internal directory",
-          );
-          item.userTranscodingProfile = DownloadProfile(
-            downloadLocationId: FinampSettingsHelper.finampSettings.internalTrackDir.id,
-            transcodeCodec: item.userTranscodingProfile!.codec,
-            bitrate: item.userTranscodingProfile!.stereoBitrate,
-          );
-          _isar.downloadItems.putSync(item, saveLinks: false);
-        }
-      }
-    });
-
     _isar.writeTxnSync(() {
       var itemsWithChildren = _isar.downloadItems
           .where()
@@ -901,20 +904,16 @@ class DownloadsService {
   bool _verifyDownload(DownloadItem item) {
     assert(item.type.hasFiles);
     if (!item.state.isComplete) return false;
+    final location = item.fileDownloadLocation;
+    if (location == null) {
+      storage.pause(item.fileTranscodingProfile?.downloadLocationId, StorageIssue.missing);
+      return false;
+    }
     if (item.file?.existsSync() ?? false) return true;
-    if (item.path != null) {
-      for (var location in FinampSettingsHelper.finampSettings.downloadLocationsMap.values) {
-        var path = path_helper.join(location.currentPath, item.path);
-        if (File(path).existsSync()) {
-          _isar.writeTxnSync(() {
-            var canonItem = _isar.downloadItems.getSync(item.isarId);
-            canonItem!.fileTranscodingProfile!.downloadLocationId = location.id;
-            _isar.downloadItems.putSync(canonItem, saveLinks: false);
-          });
-          _downloadsLogger.info("${item.name} found in unexpected location ${location.name}");
-          return true;
-        }
-      }
+    if (location.baseDirectory.needsPath) {
+      // A transient failure must never rewrite a completed removable-file record.
+      unawaited(storage.ready(location.id));
+      return false;
     }
     _isar.writeTxnSync(() {
       var canonItem = _isar.downloadItems.getSync(item.isarId);
@@ -1328,8 +1327,10 @@ class DownloadsService {
 
   Future<void> addDefaultPlaylistInfoDownload() async {
     String? downloadLocation = FinampSettingsHelper.finampSettings.defaultDownloadLocation;
-    if (!FinampSettingsHelper.finampSettings.downloadLocationsMap.containsKey(downloadLocation)) {
-      downloadLocation = null;
+    if (downloadLocation != null &&
+        !FinampSettingsHelper.finampSettings.downloadLocationsMap.containsKey(downloadLocation)) {
+      storage.pause(downloadLocation, StorageIssue.missing);
+      return;
     }
     downloadLocation ??= FinampSettingsHelper.finampSettings.internalTrackDir.id;
 

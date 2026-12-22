@@ -473,6 +473,13 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
         einkProgressSeconds: fields[168] == null
             ? 5
             : (fields[168] as num).toInt(),
+        lowConcurrencyDownloads: fields[169] == null
+            ? false
+            : fields[169] as bool,
+        lowDownloadLimit: fields[170] == null
+            ? 1
+            : (fields[170] as num).toInt(),
+        prefetchCovers: fields[171] == null ? true : fields[171] as bool,
         followRedirects: fields[165] == null ? false : fields[165] as bool,
       )
       ..sortBy = fields[7] as SortBy?
@@ -498,7 +505,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
   @override
   void write(BinaryWriter writer, FinampSettings obj) {
     writer
-      ..writeByte(157)
+      ..writeByte(160)
       ..writeByte(0)
       ..write(obj.isOffline)
       ..writeByte(1)
@@ -812,7 +819,13 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..writeByte(167)
       ..write(obj.einkMode)
       ..writeByte(168)
-      ..write(obj.einkProgressSeconds);
+      ..write(obj.einkProgressSeconds)
+      ..writeByte(169)
+      ..write(obj.lowConcurrencyDownloads)
+      ..writeByte(170)
+      ..write(obj.lowDownloadLimit)
+      ..writeByte(171)
+      ..write(obj.prefetchCovers);
   }
 
   @override

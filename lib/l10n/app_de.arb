@@ -3739,5 +3739,10 @@
     "einkMode": "E-Ink-Modus",
     "einkDescription": "Helle Flächen, hoher Kontrast und weniger Bildwechsel. Albumcover bleiben farbig.",
     "einkProgress": "Aktualisierung des Wiedergabefortschritts",
-    "einkStatic": "Statisch"
+    "einkStatic": "Statisch",
+    "lowConcurrencyDownloads": "Parallele Downloads begrenzen",
+    "prefetchCovers": "Benachbarte Cover vorladen",
+    "storageMissing": "Download-Speicher nicht verfügbar. Verbinde ihn erneut oder wähle für neue Downloads einen Speicherort.",
+    "storageDenied": "Kein Schreibzugriff auf den Download-Speicher. Prüfe den Zugriff und versuche es erneut.",
+    "storageIo": "Speicherfehler. Downloads pausiert."
 }

@@ -48,11 +48,9 @@ class PlayerScreenTheme extends StatelessWidget {
             return AnimatedTheme(data: Theme.of(context), duration: Duration.zero, child: child!);
           }
           // precache adjacent themes
-          final List<FinampQueueItem> precacheItems = GetIt.instance<QueueService>().peekQueue(
-            next: 2,
-            previous: 1,
-            current: true,
-          );
+          final List<FinampQueueItem> precacheItems = ref.watch(finampSettingsProvider.prefetchCovers)
+              ? GetIt.instance<QueueService>().peekQueue(next: 2, previous: 1, current: true)
+              : const <FinampQueueItem>[];
           for (final itemToPrecache in precacheItems) {
             final base = itemToPrecache.baseItem;
             ref.listen(finampThemeProvider(ThemeInfo(base, useLargeImage: true)), (_, _) {});

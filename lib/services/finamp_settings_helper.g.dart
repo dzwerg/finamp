@@ -1387,6 +1387,30 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
+  static void setLowConcurrencyDownloads(bool newLowConcurrencyDownloads) {
+    FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
+    finampSettingsTemp.lowConcurrencyDownloads = newLowConcurrencyDownloads;
+    Hive.box<FinampSettings>(
+      "FinampSettings",
+    ).put("FinampSettings", finampSettingsTemp);
+  }
+
+  static void setLowDownloadLimit(int newLowDownloadLimit) {
+    FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
+    finampSettingsTemp.lowDownloadLimit = newLowDownloadLimit;
+    Hive.box<FinampSettings>(
+      "FinampSettings",
+    ).put("FinampSettings", finampSettingsTemp);
+  }
+
+  static void setPrefetchCovers(bool newPrefetchCovers) {
+    FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
+    finampSettingsTemp.prefetchCovers = newPrefetchCovers;
+    Hive.box<FinampSettings>(
+      "FinampSettings",
+    ).put("FinampSettings", finampSettingsTemp);
+  }
+
   static void setBufferDuration(Duration newBufferDuration) {
     FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
     finampSettingsTemp.bufferDuration = newBufferDuration;
@@ -1853,6 +1877,14 @@ extension FinampSettingsProviderSelectors on StreamProvider<FinampSettings> {
       finampSettingsProvider.select((value) => value.requireValue.einkMode);
   ProviderListenable<int> get einkProgressSeconds => finampSettingsProvider
       .select((value) => value.requireValue.einkProgressSeconds);
+  ProviderListenable<bool> get lowConcurrencyDownloads => finampSettingsProvider
+      .select((value) => value.requireValue.lowConcurrencyDownloads);
+  ProviderListenable<int> get lowDownloadLimit => finampSettingsProvider.select(
+    (value) => value.requireValue.lowDownloadLimit,
+  );
+  ProviderListenable<bool> get prefetchCovers => finampSettingsProvider.select(
+    (value) => value.requireValue.prefetchCovers,
+  );
   ProviderListenable<DownloadProfile> get downloadTranscodingProfile =>
       finampSettingsProvider.select(
         (value) => value.requireValue.downloadTranscodingProfile,

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:finamp/components/SettingsScreen/finamp_settings_dropdown.dart';
 import 'package:finamp/components/AlbumScreen/download_button.dart';
 import 'package:finamp/components/finamp_app_bar_back_button.dart';
 import 'package:finamp/components/global_snackbar.dart';
@@ -96,7 +97,42 @@ class _DownloadsSettingsScreenState extends State<DownloadsSettingsScreen> {
           const RedownloadTranscodesSwitch(),
           const ShowPlaylistTracksSwitch(),
           const DownloadWorkersSelector(),
-          const ConcurentDownloadsSelector(),
+          Consumer(
+            builder: (context, ref, _) {
+              final l10n = AppLocalizations.of(context)!;
+              final limited = ref.watch(finampSettingsProvider.lowConcurrencyDownloads);
+              return Column(
+                children: [
+                  SwitchListTile.adaptive(
+                    title: Text(l10n.lowConcurrencyDownloads),
+                    value: limited,
+                    onChanged: FinampSetters.setLowConcurrencyDownloads,
+                  ),
+                  if (limited)
+                    ListTile(
+                      title: Text(l10n.maxConcurrentDownloads),
+                      subtitle: FinampSettingsDropdown<int>(
+                        selectedValue: ref.watch(finampSettingsProvider.lowDownloadLimit),
+                        dropdownItems: const [
+                          DropdownMenuEntry(value: 1, label: '1'),
+                          DropdownMenuEntry(value: 2, label: '2'),
+                        ],
+                        onSelected: (value) {
+                          if (value != null) FinampSetters.setLowDownloadLimit(value);
+                        },
+                      ),
+                    )
+                  else
+                    const ConcurentDownloadsSelector(),
+                  SwitchListTile.adaptive(
+                    title: Text(l10n.prefetchCovers),
+                    value: ref.watch(finampSettingsProvider.prefetchCovers),
+                    onChanged: FinampSetters.setPrefetchCovers,
+                  ),
+                ],
+              );
+            },
+          ),
           const DownloadSizeWarningCutoffTile(),
         ],
       ),

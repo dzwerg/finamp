@@ -1,3 +1,4 @@
+import 'package:finamp/services/finamp_settings_helper.dart';
 import 'package:finamp/models/finamp_models.dart';
 import 'package:finamp/services/queue_service.dart';
 import 'package:finamp/services/theme_provider.dart';
@@ -10,11 +11,9 @@ import 'album_image_provider.dart';
 /// Used on the player screen to sync up loading the blurred background.
 /// Use ListenableImage as output to allow directly overriding localImageProvider
 final currentAlbumImageProvider = Provider<FinampImage>((ref) {
-  final List<FinampQueueItem> precacheItems = GetIt.instance<QueueService>().peekQueue(
-    next: 3,
-    previous: 1,
-    current: true,
-  );
+  final List<FinampQueueItem> precacheItems = ref.watch(finampSettingsProvider.prefetchCovers)
+      ? GetIt.instance<QueueService>().peekQueue(next: 3, previous: 1, current: true)
+      : const <FinampQueueItem>[];
   for (final itemToPrecache in precacheItems) {
     final base = itemToPrecache.baseItem;
     final request = AlbumImageRequest(item: base);

@@ -335,6 +335,9 @@ class DefaultSettings {
   static const startMinimizedToTray = false;
   static const einkMode = false;
   static const einkProgressSeconds = 5;
+  static const lowConcurrencyDownloads = false;
+  static const lowDownloadLimit = 1;
+  static const prefetchCovers = true;
   static const followRedirects = false;
   // iOS/macos player can start to struggle at 2000 tracks.  Android can run out of memory with 10,000-20,000 tracks.
   // Linux/Windows use mpv shim which handles all queueing in dart, so they shouldn't have any limitations.
@@ -495,6 +498,9 @@ class FinampSettings {
     this.startMinimizedToTray = DefaultSettings.startMinimizedToTray,
     this.einkMode = DefaultSettings.einkMode,
     this.einkProgressSeconds = DefaultSettings.einkProgressSeconds,
+    this.lowConcurrencyDownloads = DefaultSettings.lowConcurrencyDownloads,
+    this.lowDownloadLimit = DefaultSettings.lowDownloadLimit,
+    this.prefetchCovers = DefaultSettings.prefetchCovers,
     this.followRedirects = DefaultSettings.followRedirects,
   });
 
@@ -1028,6 +1034,15 @@ class FinampSettings {
 
   @HiveField(168, defaultValue: DefaultSettings.einkProgressSeconds)
   int einkProgressSeconds;
+
+  @HiveField(169, defaultValue: DefaultSettings.lowConcurrencyDownloads)
+  bool lowConcurrencyDownloads;
+
+  @HiveField(170, defaultValue: DefaultSettings.lowDownloadLimit)
+  int lowDownloadLimit;
+
+  @HiveField(171, defaultValue: DefaultSettings.prefetchCovers)
+  bool prefetchCovers;
 
   static Future<FinampSettings> create() async {
     final downloadLocation = await DownloadLocation.create(
