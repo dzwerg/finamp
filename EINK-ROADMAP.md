@@ -37,17 +37,18 @@ Target: a comfortable, reliable Jellyfin offline player for color e-paper Androi
 - [x] Acceptance: unit/integration tests simulate disk full, missing destination, permission failure and return of volume, including restart and bounded retry; no silent storage migration. Native DSF/DSD/5.1 support is outside scope; preserve upstream playback/transcoding behavior.
 
 ## WP5 – independent Android test APK and CI
-- [ ] Configure a fork-only Android installable variant with unique application ID (proposed com.datenzwerg.finamp.eink), visible name "Finamp E-Ink" and distinct deep-link scheme, while preserving the original variant and native namespace if possible. Check merged manifest, provider authorities, app links, plugin assumptions, background services, Android Auto and data dirs.
-- [ ] Do not migrate original app data, settings or downloads automatically; document separate login and explicitly separate download destination.
-- [ ] Add dedicated GitHub Actions workflow for eink / feature PRs and workflow_dispatch as appropriate; use repository-pinned compatible Flutter/JDK/Android versions and current upstream generation steps. Run format checks on changed Dart files, analyzer and relevant tests; build installable ARM64 APK (universal optional). Use a test/debug signing path without upstream signing secrets; document whether test upgrades require consistent signing, never commit private keys. No production publication.
-- [ ] Upload named APK, build SHA and checksum as CI artifacts. Verify actual APK identity and package installation side by side with stock Finamp when hardware/emulator is available.
-- [ ] Document build/install commands, test results and limitations. CI must actually execute; do not label an unrun workflow green.
+- [x] Configure a fork-only Android installable variant with unique application ID (proposed com.datenzwerg.finamp.eink), visible name "Finamp E-Ink" and distinct deep-link scheme, while preserving the original variant and native namespace if possible. Check merged manifest, provider authorities, app links, plugin assumptions, background services, Android Auto and data dirs.
+- [x] Do not migrate original app data, settings or downloads automatically; document separate login and explicitly separate download destination.
+- [x] Add dedicated GitHub Actions workflow for eink / feature PRs and workflow_dispatch as appropriate; use repository-pinned compatible Flutter/JDK/Android versions and current upstream generation steps. Run format checks on changed Dart files, analyzer and relevant tests; build installable ARM64 APK (universal optional). Use a test/debug signing path without upstream signing secrets; document whether test upgrades require consistent signing, never commit private keys. No production publication.
+- [x] Upload named APK, build SHA and checksum as CI artifacts. Verify actual APK identity and package installation side by side with stock Finamp when hardware/emulator is available.
+- [x] Document build/install commands, test results and limitations. CI must actually execute; do not label an unrun workflow green.
 
 ## WP6 – regression and hardware acceptance
-- [ ] Run analysis/tests and Android build against the final commit; report pre-existing failures separately. Verify mode-off parity: settings, navigation/search, queue, favorites, playback, streaming, downloading, offline use, media controls, background playback and compatible server transcoding.
+- [x] Run analysis, the complete Flutter suite and Android build on the final app sources. See the run and baseline below.
+- [ ] Verify mode-off parity on hardware with a test server: settings, navigation/search, queue, favorites, playback, streaming, downloading, offline use, media controls, background playback and compatible server transcoding.
 - [ ] On Bigme OS 5.0, compare stock and E-Ink mode: scrolling, page transitions, color covers, readability, ghosting, static progress while paused, playback with screen off. No fabricated performance numbers; record actual observed device behavior.
 - [ ] Verify cold boot with SD inserted, temporarily absent and later available; safely eject only when idle, then reinsert. Confirm one track, a multi-GB album and a larger library download to selected SD directory, not internal storage. Confirm supported audio formats play in airplane mode, queue survives restart, and existing originals remain intact.
-- [ ] Hardware testing belongs to Markus; when hardware is unavailable, ship a test APK and checklist and mark hardware acceptance PENDING. Do not equate emulator or unit tests with Bigme validation.
+- [x] Provide a test APK and the pending hardware checklist below. Hardware testing belongs to Markus; when hardware is unavailable, ship a test APK and checklist and mark hardware acceptance PENDING. Do not equate emulator or unit tests with Bigme validation.
 
 ## Out of scope
 - New playback engines/codecs, native DSD/5.1, Jellyfin server changes, a redesigned player, unrelated refactors/feature requests, vendor-private E-Ink SDK and hardware waveform control (separate verified project only).
@@ -101,6 +102,21 @@ Preserved all three disk-full messages from a7da2df. Structured errno takes prec
 
 Isolated opt-in application ID `com.datenzwerg.finamp.eink`, label Finamp E-Ink, scheme `finamp-eink://`. Native namespace and in-process channels remain unchanged. The provider authority uses applicationId, Dart art URIs use packageInfo.packageName, and Android music-player intents use the selected scheme. Standard builds leave the property unset. No data migration. Sign in separately and choose a new app-specific SD folder, never stock Finamp's folder.
 
-- `actionlint .github/workflows/eink.yml`, shell syntax checks, source-manifest fixtures (positive, wrong scheme/identity/provider), diagnostic comparator tests and `git diff --check` passed. `dart format --output=none --set-exit-if-changed` passed for 70 edited non-generated Dart files. `python3 tools/eink/analyze.py` printed all 19 existing issues and found no additions. These are local preflight results. Actual CI and APK verification are pending the push.
+- `actionlint .github/workflows/eink.yml`, shell syntax checks, source-manifest fixtures (positive, wrong scheme/identity/provider), diagnostic comparator tests and `git diff --check` passed. `dart format --output=none --set-exit-if-changed` passed for 70 edited non-generated Dart files. `python3 tools/eink/analyze.py` printed all 19 existing issues and found no additions. These are local preflight results. See the CI results below for the pushed commit.
 - After the baseline dependency and generation commands, run `ORG_GRADLE_PROJECT_finampEink=true flutter build apk --debug --no-pub --split-per-abi --target-platform android-arm64` then `bash tools/eink/verify-apk.sh build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk` with ANDROID_HOME set. The workflow also runs the full Flutter suite. A push to eink triggers the build. GitHub only offers manual dispatch for workflows present on the default branch.
 - Download the Actions artifact, extract and run `sha256sum -c SHA256SUMS`. Check commit.txt and open Finamp-E-Ink-arm64.apk on Android 14. Use the Android installation prompt for this file. Keep stock Finamp installed. Debug keys are local to the runner. Android requires the same signing key for upgrades, so a later build may not install over this one. Do not remove apps or data to resolve a signature conflict.
+
+### WP5 verification and WP6 regression · `5cdf8ec` · 2026-12-22
+
+- [GitHub Actions run 51109455049](https://github.com/dzwerg/finamp/actions/runs/51109455049) passed on `eink` (Flutter 3.47.9, JDK 17). Locked dependency resolution, generation and generated-file checks passed. Format check covered 70 files with zero changes. `python3 tools/eink/analyze.py` reported the same 19 baseline diagnostics (11 warnings, 8 infos), no additions. `flutter test --no-pub -r expanded` passed 158/158.
+- [ARM64 test artifact for 5cdf8ec](https://github.com/dzwerg/finamp/actions/runs/51109455049/artifacts/17571380801) contains the APK, commit.txt and SHA256SUMS. APK SHA-256 for **that run only** is `bc1d35a850e1061415920d4f2b2fc1d28f7d9b9aea467db787380025ef52223b`. For subsequent runs use the checksum in the matching [eink workflow run](https://github.com/dzwerg/finamp/actions/workflows/eink.yml?query=branch%3Aeink) and its artifact.
+- Verified v2 signature, arm64-v8a only, Finamp E-Ink 1.1.0 (2204), target SDK 36. Merged APK manifest checks passed for package, launcher, scheme, providers, audio service, media receiver, media browsing and car metadata. Side-by-side installation and Android Auto availability on a sideloaded build remain unverified.
+
+### WP6 · Bigme OS 5.0 / Android 14 · PENDING (Markus)
+
+Record the build SHA and pass/fail observations for each check. Use test media and keep the original app and its files intact.
+
+- [ ] Install alongside stock Finamp. Confirm both launch separately, have independent settings and storage, and route their own links. Sign in separately. Confirm E-Ink defaults off.
+- [ ] With E-Ink off, check the feature list in WP6 above, including search, favorites, queue persistence, direct play, transcoding, offline use, notification controls and screen-off playback.
+- [ ] Toggle E-Ink, restart, compare covers, contrast, long titles, scrolling, transitions and ghosting. Check immediate seek/skip, static paused progress and screen-off audio. Switch off and verify previous appearance.
+- [ ] Choose a dedicated app folder on SD. Run the cold-boot, idle removal, return, download-size and airplane-mode checks above. Verify no internal fallback, false disk-full report, lost queue or changes to stock downloads.
