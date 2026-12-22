@@ -1,0 +1,73 @@
+name: Finamp E-Ink Android
+
+on:
+  push:
+    branches: [eink]
+  pull_request:
+    branches: [eink]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/eink'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: '17'
+      - id: flutter-version
+        uses: ./.github/actions/flutter-version
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.flutter-version.outputs.version }}
+          cache: true
+      - name: Install native test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang cmake ninja-build libgtk-3-dev libxi-dev libx11-dev
+      - name: Resolve locked dependencies and generate sources
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter gen-l10n
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- '*.g.dart' '*.chopper.dart' pubspec.lock
+          test -z "$(git ls-files --others --exclude-standard -- '*.g.dart' '*.chopper.dart')"
+      - name: Check formatting since the start of the fork work
+        run: |
+          git diff --name-only -z --diff-filter=ACMR 8a0fd8bf0d8828c0e4115d2c9651484507d1dcee HEAD \
+            -- '*.dart' ':!*.g.dart' ':!*.chopper.dart' > "$RUNNER_TEMP/changed-dart"
+          xargs -0 -r dart format --output=none --set-exit-if-changed < "$RUNNER_TEMP/changed-dart"
+      - name: Analyze and reject new diagnostics
+        run: python3 tools/eink/analyze.py
+      - name: Run Flutter regression suite
+        run: flutter test --no-pub -r expanded
+      - name: Build isolated debug-signed APK
+        env:
+          ORG_GRADLE_PROJECT_finampEink: 'true'
+        run: flutter build apk --debug --no-pub --split-per-abi --target-platform android-arm64
+      - name: Verify signature, ABI, identity and merged manifest
+        id: verify
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk dist/Finamp-E-Ink-arm64.apk
+          bash tools/eink/verify-apk.sh dist/Finamp-E-Ink-arm64.apk
+          cd dist
+          echo "$GITHUB_SHA" > commit.txt
+          sha256sum Finamp-E-Ink-arm64.apk > SHA256SUMS
+          cat commit.txt SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+          echo "checksum=$(cut -d' ' -f1 SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Finamp-E-Ink-arm64-${{ steps.verify.outputs.checksum }}
+          path: dist/
+          if-no-files-found: error

@@ -4,6 +4,10 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Only the opt-in Android test build gets its own sandbox and links.
+def einkBuild = project.findProperty("finampEink") == "true"
+def linkScheme = einkBuild ? "finamp-eink" : "finamp"
+
 def localProperties = new Properties()
 def localPropertiesFile = rootProject.file('local.properties')
 if (localPropertiesFile.exists()) {
@@ -35,7 +39,9 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.unicornsonlsd.finamp"
+        applicationId = einkBuild ? "com.datenzwerg.finamp.eink" : "com.unicornsonlsd.finamp"
+        manifestPlaceholders["finampScheme"] = linkScheme
+        resValue "string", "finamp_scheme", linkScheme
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutter.versionCode
@@ -77,9 +83,11 @@ android {
             if (signingConfigs.hasProperty('debug')) {
                 signingConfig signingConfigs.debug
             }
-            applicationIdSuffix '.debug'
+            if (!einkBuild) {
+                applicationIdSuffix '.debug'
+            }
             // minifyEnabled true // avoid dexing issues
-            resValue "string", "app_name", "Finamp Debug"
+            resValue "string", "app_name", (einkBuild ? "Finamp E-Ink" : "Finamp Debug")
         }
     }
     namespace 'com.unicornsonlsd.finamp'

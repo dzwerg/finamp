@@ -1,0 +1,19 @@
+warning • Support for legacy plugins is deprecated, and will be removed in an upcoming version of Dart. See https://dart.dev/tools/analyzer-plugins for documentation regarding the new analyzer plugin system • analysis_options.yaml • analysis_options_deprecated_plugins
+warning • Unused import: 'package:finamp/l10n/app_localizations.dart'. Try removing the import directive • lib/components/AlbumScreen/album_screen_content.dart • unused_import
+info • Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' • lib/components/DownloadsScreen/downloaded_items_list.dart • use_null_aware_elements
+info • 'surfaceVariant' is deprecated and shouldn't be used. Use surfaceContainerHighest instead. This feature was deprecated after v3.18.0-0.1.pre. Try replacing the use of the deprecated member with the replacement • lib/components/LoginScreen/login_server_selection_page.dart • deprecated_member_use
+info • Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' • lib/components/MusicScreen/item_collection_list_tile.dart • use_null_aware_elements
+warning • Unnecessary type check; the result is always 'true'. Try correcting the type check, or removing the type check • lib/menus/components/playbackActions/playback_actions.dart • unnecessary_type_check
+warning • Unnecessary type check; the result is always 'true'. Try correcting the type check, or removing the type check • lib/menus/components/playbackActions/playback_actions.dart • unnecessary_type_check
+warning • Unnecessary type check; the result is always 'true'. Try correcting the type check, or removing the type check • lib/menus/components/playbackActions/playback_actions.dart • unnecessary_type_check
+warning • Unnecessary type check; the result is always 'true'. Try correcting the type check, or removing the type check • lib/menus/components/playbackActions/playback_actions.dart • unnecessary_type_check
+info • Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' • lib/menus/track_menu.dart • use_null_aware_elements
+info • 'textScaleFactorOf' is deprecated and shouldn't be used. Use textScalerOf instead. Use of textScaleFactor was deprecated in preparation for the upcoming nonlinear text scaling support. This feature was deprecated after v3.12.0-2.0.pre. Try replacing the use of the deprecated member with the replacement • lib/screens/audio_service_settings_screen.dart • deprecated_member_use
+warning • Returning a 'Future' without 'await' inside a try block. Try adding an 'await' • lib/services/carplay_image_helper.dart • unawaited_return_in_try_block
+warning • The type argument(s) of the function 'anyOf' can't be inferred. Use explicit type argument(s) for 'anyOf' • lib/services/downloads_service.dart • inference_failure_on_function_invocation
+info • Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' • lib/services/jellyfin_api_helper.dart • use_null_aware_elements
+info • Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' • lib/services/jellyfin_api_helper.dart • use_null_aware_elements
+warning • Returning a 'Future' without 'await' inside a try block. Try adding an 'await' • lib/services/music_player_background_task.dart • unawaited_return_in_try_block
+warning • Returning a 'Future' without 'await' inside a try block. Try adding an 'await' • lib/services/music_player_background_task.dart • unawaited_return_in_try_block
+warning • Unnecessary type check; the result is always 'true'. Try correcting the type check, or removing the type check • lib/services/music_providers.dart • unnecessary_type_check
+info • Use the null-aware marker '?' rather than a null check via an 'if'. Try using '?' • lib/services/tray_service.dart • use_null_aware_elements
